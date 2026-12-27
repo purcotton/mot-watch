@@ -1,0 +1,22 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+# Builds for each board (docs/PORTING.md): build-<board>/, sdkconfig.<board>
+build-*/
+sdkconfig.*
+!sdkconfig.defaults*
+sim/build/
+sim/out/
+.DS_Store
+.cache/
+__pycache__/
+# Content packs, built by tools/import_decks.py
+packs/
+# Releases, built by tools/make_release.py
+release/
+# Editor settings hold paths of one machine
+.vscode/
+content/*/preview.html
+sim/out*/
+showcase/

@@ -1,0 +1,1024 @@
+{
+  "cards": [
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "sway-slow"
+        ],
+        "pose": {
+          "happy": 0.6,
+          "smile": 0.6
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Je {{pense à}} ma famille.",
+        "translations": {
+          "zh-Hans": "我想念我的家人。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "想念；想到"
+      },
+      "headword": "penser",
+      "id": "penser-a",
+      "pattern": {
+        "prep": "à",
+        "text": "penser à"
+      },
+      "pos": "verb",
+      "style": {
+        "background": "#FBE3EC",
+        "color": "#C0567A"
+      },
+      "tip": {
+        "zh-Hans": "penser à + 人/事"
+      },
+      "verb": {
+        "group": 1,
+        "passe_compose": {
+          "aux": "avoir",
+          "participle": "pensé"
+        },
+        "present": {
+          "il": "pense",
+          "ils": "pensent",
+          "je": "pense",
+          "nous": "pensons",
+          "tu": "penses",
+          "vous": "pensez"
+        },
+        "reflexive": false
+      }
+    },
+    {
+      "adjective": {
+        "fem": "froide",
+        "fem_pl": "froides",
+        "masc": "froid",
+        "masc_pl": "froids"
+      },
+      "anim": {
+        "bubble": null,
+        "fx": [
+          "snowflakes",
+          "thermometer"
+        ],
+        "motion": [
+          "shiver"
+        ],
+        "pose": {
+          "happy": 0.1
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Il fait très {{froid}} aujourd'hui.",
+        "translations": {
+          "zh-Hans": "今天很冷。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "冷的"
+      },
+      "headword": "froid",
+      "id": "froid",
+      "pattern": {
+        "prep": null,
+        "text": "Il fait froid"
+      },
+      "pos": "adjective",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "天气冷用 Il fait froid"
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [
+          "snowflakes"
+        ],
+        "motion": [
+          "sway"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Il {{neige}} en hiver.",
+        "translations": {
+          "zh-Hans": "冬天会下雪。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "下雪了"
+      },
+      "headword": "neiger",
+      "id": "neiger",
+      "pattern": {
+        "prep": null,
+        "text": "Il neige"
+      },
+      "pos": "verb",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "neiger 只有 il 形式"
+      },
+      "verb": {
+        "group": 1,
+        "impersonal": true,
+        "passe_compose": {
+          "aux": "avoir",
+          "participle": "neigé"
+        },
+        "present": {
+          "il": "neige"
+        },
+        "reflexive": false
+      },
+      "notes": "impersonal verb, only il form"
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [
+          "snowflakes"
+        ],
+        "motion": [
+          "shiver"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "L'{{hiver}} commence en décembre.",
+        "translations": {
+          "zh-Hans": "冬天从十二月开始。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "冬天"
+      },
+      "headword": "hiver",
+      "id": "hiver",
+      "noun": {
+        "article": "l'",
+        "gender": "m",
+        "plural": "hivers",
+        "plural_article": "les"
+      },
+      "pattern": {
+        "prep": "en",
+        "text": "en hiver"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "阳性，en hiver 在冬天"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [
+          "question"
+        ],
+        "motion": [
+          "nod"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Quelle {{date}} sommes-nous ?",
+        "translations": {
+          "zh-Hans": "今天是几号？"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "日期"
+      },
+      "headword": "date",
+      "id": "date",
+      "noun": {
+        "article": "la",
+        "gender": "f",
+        "plural": "dates",
+        "plural_article": "les"
+      },
+      "pattern": {
+        "prep": null,
+        "text": "Quelle date sommes-nous ?"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#FBE1E7",
+        "color": "#D6435E"
+      },
+      "tip": {
+        "zh-Hans": "问日期固定句型"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [],
+        "motion": [
+          "bounce"
+        ],
+        "pose": {
+          "happy": 0.5,
+          "smile": 0.5
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "{{Aujourd'hui}}, c'est vendredi.",
+        "translations": {
+          "zh-Hans": "今天是星期五。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "今天"
+      },
+      "headword": "aujourd'hui",
+      "id": "aujourdhui",
+      "pos": "adverb",
+      "style": {
+        "background": "#DFF3EF",
+        "color": "#0E8C7E"
+      },
+      "tip": {
+        "zh-Hans": "注意撇号位置"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [
+          "question"
+        ],
+        "motion": [
+          "nod"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Quel {{jour}} sommes-nous ?",
+        "translations": {
+          "zh-Hans": "今天星期几？"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "天；日子"
+      },
+      "headword": "jour",
+      "id": "jour",
+      "noun": {
+        "article": "le",
+        "gender": "m",
+        "plural": "jours",
+        "plural_article": "les"
+      },
+      "pattern": {
+        "prep": null,
+        "text": "Quel jour sommes-nous ?"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "问星期几"
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [],
+        "motion": [
+          "shrug"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "— Qu'est-ce qu'il y a ?\n— {{Rien}}.",
+        "translations": {
+          "zh-Hans": "— 怎么了？\n— 没什么。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "什么也没有"
+      },
+      "headword": "rien",
+      "id": "rien",
+      "pattern": {
+        "prep": null,
+        "text": "Qu'est-ce qu'il y a ?"
+      },
+      "pos": "phrase",
+      "style": {
+        "background": "#ECE4FA",
+        "color": "#7A4FD6"
+      },
+      "tip": {
+        "zh-Hans": "与 ne 连用表否定"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "lightbulb",
+        "fx": [
+          "sparkles"
+        ],
+        "motion": [
+          "nod"
+        ],
+        "pose": {
+          "happy": 0.6,
+          "smile": 0.6
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Je {{sais}} la réponse.",
+        "translations": {
+          "zh-Hans": "我知道答案。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "知道"
+      },
+      "headword": "savoir",
+      "id": "savoir",
+      "pos": "verb",
+      "style": {
+        "background": "#FFF0C9",
+        "color": "#B7791F"
+      },
+      "tip": {
+        "zh-Hans": "je sais / tu sais / il sait"
+      },
+      "verb": {
+        "group": 3,
+        "passe_compose": {
+          "aux": "avoir",
+          "participle": "su"
+        },
+        "present": {
+          "il": "sait",
+          "ils": "savent",
+          "je": "sais",
+          "nous": "savons",
+          "tu": "sais",
+          "vous": "savez"
+        },
+        "reflexive": false
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [],
+        "motion": [
+          "sway"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Je parle {{un peu}} français.",
+        "translations": {
+          "zh-Hans": "我会说一点法语。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "一点儿"
+      },
+      "headword": "un peu",
+      "id": "un-peu",
+      "pattern": {
+        "prep": "de",
+        "text": "un peu de"
+      },
+      "pos": "adverb",
+      "style": {
+        "background": "#DFF3EF",
+        "color": "#0E8C7E"
+      },
+      "tip": {
+        "zh-Hans": "un peu de + 名词"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "sway-slow"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "L'école n'est pas {{loin de}} chez moi.",
+        "translations": {
+          "zh-Hans": "学校离我家不远。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "离……远"
+      },
+      "headword": "loin de",
+      "id": "loin-de",
+      "pattern": {
+        "prep": "de",
+        "text": "loin de"
+      },
+      "pos": "preposition",
+      "style": {
+        "background": "#FDE8DC",
+        "color": "#E1601A"
+      },
+      "tip": {
+        "zh-Hans": "loin 是副词，loin de 是介词短语"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "hop"
+        ],
+        "pose": {
+          "happy": 0.6,
+          "smile": 0.6
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Je {{rentre}} à la maison à six heures.",
+        "translations": {
+          "zh-Hans": "我六点回家。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "回家；返回"
+      },
+      "headword": "rentrer",
+      "id": "rentrer",
+      "pattern": {
+        "prep": "chez",
+        "text": "rentrer chez moi"
+      },
+      "pos": "verb",
+      "style": {
+        "background": "#DDF2E8",
+        "color": "#13946A"
+      },
+      "tip": {
+        "zh-Hans": "rentrer chez moi；过去时用 être"
+      },
+      "verb": {
+        "group": 1,
+        "passe_compose": {
+          "aux": "être",
+          "participle": "rentré"
+        },
+        "present": {
+          "il": "rentre",
+          "ils": "rentrent",
+          "je": "rentre",
+          "nous": "rentrons",
+          "tu": "rentres",
+          "vous": "rentrez"
+        },
+        "reflexive": false
+      }
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [
+          "confetti"
+        ],
+        "motion": [
+          "jump-wave"
+        ],
+        "pose": {
+          "armL": 150,
+          "armR": 150,
+          "happy": 1,
+          "smile": 1
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Bonne année ! C'est le {{Nouvel An}}.",
+        "translations": {
+          "zh-Hans": "新年快乐！今天是元旦。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "新年；元旦"
+      },
+      "headword": "Nouvel An",
+      "id": "nouvel-an",
+      "noun": {
+        "article": "le",
+        "gender": "m",
+        "plural": null,
+        "plural_article": null
+      },
+      "pattern": {
+        "prep": null,
+        "text": "Bonne année !"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#FBE3DC",
+        "color": "#D2402A"
+      },
+      "tip": {
+        "zh-Hans": "Nouvel 是 nouveau 的特殊形式"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "exam",
+        "fx": [],
+        "motion": [
+          "type"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Nous {{passons}} un examen demain.",
+        "translations": {
+          "zh-Hans": "我们明天参加考试。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "参加考试"
+      },
+      "headword": "passer",
+      "id": "passer-un-examen",
+      "lead": "un examen",
+      "pattern": {
+        "prep": null,
+        "text": "passer un examen"
+      },
+      "pos": "verb",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2A5FC4"
+      },
+      "tip": {
+        "zh-Hans": "passer + 考试"
+      },
+      "verb": {
+        "group": 1,
+        "passe_compose": {
+          "aux": "avoir",
+          "participle": "passé"
+        },
+        "present": {
+          "il": "passe",
+          "ils": "passent",
+          "je": "passe",
+          "nous": "passons",
+          "tu": "passes",
+          "vous": "passez"
+        },
+        "reflexive": false
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [
+          "snowflakes"
+        ],
+        "motion": [
+          "bounce"
+        ],
+        "pose": {
+          "happy": 1,
+          "smile": 1
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Les {{vacances d'hiver}} arrivent.",
+        "translations": {
+          "zh-Hans": "寒假快到了。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "寒假"
+      },
+      "headword": "vacances d'hiver",
+      "id": "vacances-dhiver",
+      "noun": {
+        "article": "les",
+        "gender": "f",
+        "plural": null,
+        "plural_article": null
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#FBE1E7",
+        "color": "#D6435E"
+      },
+      "tip": {
+        "zh-Hans": "vacances 永远复数、阴性"
+      }
+    },
+    {
+      "adjective": {
+        "fem": "vraie",
+        "fem_pl": "vraies",
+        "masc": "vrai",
+        "masc_pl": "vrais"
+      },
+      "anim": {
+        "bubble": null,
+        "fx": [
+          "sparkles"
+        ],
+        "motion": [
+          "nod"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "C'est {{vrai}}, il fait froid.",
+        "translations": {
+          "zh-Hans": "确实，天很冷。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "真实的；确实的"
+      },
+      "headword": "vrai",
+      "id": "vrai",
+      "pattern": {
+        "prep": null,
+        "text": "C'est vrai"
+      },
+      "pos": "adjective",
+      "style": {
+        "background": "#DDF2E8",
+        "color": "#13946A"
+      },
+      "tip": {
+        "zh-Hans": "阴性 vraie"
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [
+          "paper-orbit"
+        ],
+        "motion": [
+          "wave"
+        ],
+        "pose": {
+          "happy": 0.5,
+          "smile": 0.5
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Voici une {{lettre}} pour toi.",
+        "translations": {
+          "zh-Hans": "这有一封给你的信。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "信件"
+      },
+      "headword": "lettre",
+      "id": "lettre",
+      "noun": {
+        "article": "une",
+        "gender": "f",
+        "plural": "lettres",
+        "plural_article": "les"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#FBE1E7",
+        "color": "#D6435E"
+      },
+      "tip": {
+        "zh-Hans": "une lettre 阴性"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "nod"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Il est {{membre}} de la famille.",
+        "translations": {
+          "zh-Hans": "他是家里的一员。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "成员"
+      },
+      "headword": "membre",
+      "id": "membre",
+      "noun": {
+        "article": "un",
+        "gender": "m",
+        "plural": "membres",
+        "plural_article": "les"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "membre 阳性"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "sway-slow"
+        ],
+        "pose": {
+          "happy": 0.7,
+          "smile": 0.7
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Mes {{grands-parents}} habitent à côté.",
+        "translations": {
+          "zh-Hans": "我的祖父母住在旁边。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "祖父母"
+      },
+      "headword": "grands-parents",
+      "id": "grands-parents",
+      "noun": {
+        "article": "les",
+        "gender": "m",
+        "plural": null,
+        "plural_article": null
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#ECE4FA",
+        "color": "#7A4FD6"
+      },
+      "tip": {
+        "zh-Hans": "grand-père / grand-mère"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "house",
+        "fx": [],
+        "motion": [
+          "sway"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Le lycée est {{à côté de}} la maison.",
+        "translations": {
+          "zh-Hans": "中学在房子旁边。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "在……旁边"
+      },
+      "headword": "à côté de",
+      "id": "a-cote-de",
+      "pattern": {
+        "prep": "de",
+        "text": "à côté de"
+      },
+      "pos": "preposition",
+      "style": {
+        "background": "#FDE8DC",
+        "color": "#E1601A"
+      },
+      "tip": {
+        "zh-Hans": "à côté de + 地点"
+      }
+    },
+    {
+      "anim": {
+        "bubble": null,
+        "fx": [],
+        "motion": [
+          "sway-slow"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Ils habitent {{ailleurs}}.",
+        "translations": {
+          "zh-Hans": "他们住在别的地方。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "在别处"
+      },
+      "headword": "ailleurs",
+      "id": "ailleurs",
+      "pos": "adverb",
+      "style": {
+        "background": "#DFF3EF",
+        "color": "#0E8C7E"
+      },
+      "tip": {
+        "zh-Hans": "副词，放动词后"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "calendar",
+        "fx": [
+          "question"
+        ],
+        "motion": [
+          "nod"
+        ],
+        "pose": {},
+        "props": []
+      },
+      "example": {
+        "fr": "Quel {{âge}} as-tu ? J'ai seize ans.",
+        "translations": {
+          "zh-Hans": "你几岁？我十六岁。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "年龄"
+      },
+      "headword": "âge",
+      "id": "age",
+      "noun": {
+        "article": "l'",
+        "gender": "m",
+        "plural": "âges",
+        "plural_article": "les"
+      },
+      "pattern": {
+        "prep": null,
+        "text": "Quel âge as-tu ?"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "问年龄用 avoir + ans"
+      }
+    },
+    {
+      "adjective": {
+        "fem": "heureuse",
+        "fem_pl": "heureuses",
+        "masc": "heureux",
+        "masc_pl": "heureux"
+      },
+      "anim": {
+        "bubble": "house",
+        "fx": [
+          "confetti"
+        ],
+        "motion": [
+          "bounce"
+        ],
+        "pose": {
+          "armL": 150,
+          "armR": 150,
+          "happy": 1,
+          "smile": 1
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Une famille {{heureuse}}.",
+        "translations": {
+          "zh-Hans": "一个幸福的家庭。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "幸福的"
+      },
+      "headword": "heureux",
+      "id": "heureux",
+      "pos": "adjective",
+      "style": {
+        "background": "#FFF0C9",
+        "color": "#B7791F"
+      },
+      "tip": {
+        "zh-Hans": "阴性 heureuse"
+      }
+    },
+    {
+      "anim": {
+        "bubble": "books",
+        "fx": [],
+        "motion": [
+          "hop"
+        ],
+        "pose": {
+          "happy": 0.5,
+          "smile": 0.5
+        },
+        "props": []
+      },
+      "example": {
+        "fr": "Mon frère va au {{lycée}}.",
+        "translations": {
+          "zh-Hans": "我哥哥去上中学。"
+        }
+      },
+      "gloss": {
+        "zh-Hans": "中学"
+      },
+      "headword": "lycée",
+      "id": "lycee",
+      "noun": {
+        "article": "le",
+        "gender": "m",
+        "plural": "lycées",
+        "plural_article": "les"
+      },
+      "pattern": {
+        "prep": "à",
+        "text": "aller au lycée"
+      },
+      "pos": "noun",
+      "style": {
+        "background": "#DCE6F7",
+        "color": "#2F6BD6"
+      },
+      "tip": {
+        "zh-Hans": "au lycée；lycéen/lycéenne 中学生"
+      }
+    }
+  ],
+  "character": "knoedel",
+  "episode": 11,
+  "format": "fr-1",
+  "id": "lecon11-famille",
+  "level": "A1",
+  "license": "CC-BY-NC-SA-4.0",
+  "locales": [
+    "zh-Hans"
+  ],
+  "review": {
+    "date": "2026-12-27",
+    "notes": "词目/释义/阴阳性对老版《法语1》词汇表161-163页核对；例句自编（源文件 lecon11-卡组v1.md）；中文译文为自编例句的翻译。character 暂用上游 knoedel 动画引擎，正式版须换自有形象（上游角色名/形象保留权利）。",
+    "status": "reviewed"
+  },
+  "title": {
+    "fr": "La Famille",
+    "zh-Hans": "第11课 · 家庭"
+  },
+  "version": "1.0.0"
+}
