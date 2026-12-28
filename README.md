@@ -70,7 +70,7 @@ Mot Watch 把法语课本每一课的核心词做成卡组，刷进一块带屏�
 > 详细命令见 `docs/` 与上游文档。刷机有风险，先备份再动手。
 
 1. 安装 ESP-IDF（上游要求 6.0 系列），克隆本仓库
-2. **下载字体**（仓库不含字体二进制，见下方说明），放入 `tools/fonts/`
+2. 字体已随仓库提供在 `tools/fonts/`（Bricolage Grotesque、Noto Sans SC，OFL 许可证同目录）
 3. **先整片备份原厂固件**：
    `esptool --chip esp32s3 -p <PORT> read-flash 0x0 0x2000000 factory-backup-1.75c.bin`
    核对文件大小为 33554432 字节后再继续
