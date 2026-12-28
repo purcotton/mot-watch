@@ -1,21 +1,21 @@
-"""Generate the German audio for one deck and write audio/manifest.json.
+"""Generate the French audio for one deck and write audio/manifest.json.
 
-Provider: the one named by "final" in tools/voices.json (azure or elevenlabs, billed).
---provider edge makes free, temporary audio instead, for trying cards out.
+Provider: the one named by "final" in tools-fr/voices.fr.json (edge, free).
+Azure is the billed alternative and needs --paid plus explicit approval.
 
-  python3 tools/make_audio.py content/gefuehle             # shows what would be generated and billed
-  python3 tools/make_audio.py content/gefuehle --paid      # actually generate it
-  python3 tools/make_audio.py content/gefuehle --provider edge   # temporary audio, never committed
-  python3 tools/make_audio.py content/gefuehle --only stolz,sauer
-  python3 tools/make_audio.py content/gefuehle --dry-run   # list what would be generated
-  python3 tools/make_audio.py content/gefuehle --force     # regenerate everything
+  python3 tools/make_audio.py content/lecon11-famille       # free edge-tts, fr-FR
+  python3 tools/make_audio.py content/lecon11-famille --provider azure --paid  # billed, only if approved
+  python3 tools/make_audio.py content/lecon11-famille --provider edge
+  python3 tools/make_audio.py content/lecon11-famille --only hiver,rentrer
+  python3 tools/make_audio.py content/lecon11-famille --dry-run
+  python3 tools/make_audio.py content/lecon11-famille --force
 
 Paid generation never happens as a side effect: without --paid, a billed provider
 stops after printing how many files and characters would be billed.
 Only files whose text, provider, model, voice or file format changed are generated again.
 Spoken text comes from deckfmt.spoken_lines, the same function the checker uses.
 Azure needs SPEECH_KEY and SPEECH_REGION, ElevenLabs needs ELEVENLABS_API_KEY; voices
-are configured in tools/voices.json.
+are configured in tools-fr/voices.fr.json.
 
 Temporary (edge-tts) audio must never be committed. While a deck's audio folder holds
 any, this script keeps a .gitignore in it that hides the whole folder from git, and
@@ -37,7 +37,7 @@ def voice_for(cfg, card_index, n):
 
 def dialogue_turns(card):
     """The turns of an example written as a dialogue (lines starting with a dash), or None."""
-    lines = [l.strip() for l in strip(card["example"]["de"]).split("\n")]
+    lines = [l.strip() for l in strip(card["example"]["fr"]).split("\n")]
     if len(lines) < 2:
         return None
     return [l.lstrip("–—- ").strip() for l in lines]
@@ -78,7 +78,7 @@ def tts_azure(cfg, text, voice, speed, out):
     req = urllib.request.Request(
         f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1", data=ssml.encode(), method="POST",
         headers={"Ocp-Apim-Subscription-Key": key, "Content-Type": "application/ssml+xml",
-                 "X-Microsoft-OutputFormat": cfg["output_format"], "User-Agent": "deutsch-mit-knoedel"})
+                 "X-Microsoft-OutputFormat": cfg["output_format"], "User-Agent": "mot-watch"})
     for attempt in range(4):  # 429: the free tier allows only a few requests per second
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
@@ -96,7 +96,8 @@ def tts_edge(cfg, text, voice, speed, out):
     rate = f"{round((speed - 1) * 100):+d}%"
     for attempt in range(5):  # the free service now and then answers 403; it works again a moment later
         try:
-            asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(str(out)))
+            proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+            asyncio.run(edge_tts.Communicate(text, voice, rate=rate, proxy=proxy).save(str(out)))
             return
         except Exception as e:
             if attempt == 4:
@@ -125,14 +126,16 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated card ids")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--provider", choices=sorted(PROVIDERS), help='default: "final" in voices.json')
+    ap.add_argument("--provider", choices=sorted(PROVIDERS), help='default: "final" in tools-fr/voices.fr.json')
     ap.add_argument("--paid", action="store_true", help="allow calls to a paid provider")
     a = ap.parse_args()
 
     deck_dir = Path(a.deck_dir)
     deck = load_json(deck_dir / "deck.json")
-    conf = load_json(ROOT / "tools" / "voices.json")
+    conf = load_json(ROOT / "tools-fr" / "voices.fr.json")
     provider = a.provider or conf["final"]
+    if provider not in conf:
+        sys.exit(f"provider {provider} is not configured in tools-fr/voices.fr.json")
     cfg = conf[provider]
     synth = PROVIDERS[provider]
     paid = provider in PAID

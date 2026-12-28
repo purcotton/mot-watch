@@ -34,7 +34,7 @@ struct Stage {
     uint32_t bg;                    // disc colour
     uint32_t accent;                // the card's colour, used by some effects
     const lgfx::IFont *font_tiny;   // words inside thought bubbles
-    const lgfx::IFont *font_small;  // "puh", "Hatschi!", "39°"
+    const lgfx::IFont *font_small;  // "ouf", "Atchoum!", "39°"
     const lgfx::IFont *font_big;    // "!"
 };
 

@@ -1,11 +1,25 @@
-"""Shared rules of the deck format. Used by check_deck.py, make_audio.py, the firmware
-importer and the web preview, so markup, grammar lines and spoken text are defined once."""
+"""Shared rules of the French deck format (fr-1). Used by check_deck.py,
+make_audio.py, the firmware importer and the web preview, so markup, grammar
+lines and spoken text are defined once.
+
+Grammar line (face 2) by part of speech:
+  verb      -> present (il form) · passé composé: "rentre · est rentré"
+  noun      -> plural with les: "les hivers" (None if plural is null)
+  adjective -> feminine form: "froide" (the form learners get wrong)
+  other     -> pattern text
+Auxiliary 3sg: avoir -> a, être -> est (with accents in the data). Spoken
+headword joins l' without a space ("l'hiver"), other articles with a space
+("la date", "les vacances"). A verb's lead is spoken after the headword
+("passer un examen"); for other parts of speech it comes first.
+"""
 import json, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MARK = re.compile(r"\{\{([^}|]*)(\|[a-z]+)?\}\}")
-AUX_3SG = {"haben": "hat", "sein": "ist"}
+# Markup roles may hold French letters: {{est|être}}.
+MARK = re.compile(r"\{\{([^}|]*)(?:\|([a-zàâçêëîïôùûÿæœ]+))?\}\}")
+AUX_3SG = {"avoir": "a", "être": "est"}
+ARTICLES = {"le", "la", "l'", "les", "un", "une", "des"}
 
 
 def strip(text):
@@ -18,45 +32,55 @@ def load_json(path):
 
 
 def grammar_line(card):
-    """The grammar line on face 2: ("verb" | "noun" | "pattern", plain text) or None.
-    verb    -> 'stand auf · ist aufgestanden'
-    noun    -> 'die Wolken'  (None if the noun has no plural)
-    other   -> pattern text  (None if no pattern)"""
+    """The grammar line on face 2: ("verb" | "noun" | "adjective" | "pattern",
+    plain text) or None."""
     if card.get("verb"):
         v = card["verb"]
-        return "verb", f"{strip(v['praeteritum'])} · {AUX_3SG[v['perfekt']['aux']]} {strip(v['perfekt']['rest'])}"
+        il = v["present"].get("il", "")
+        pc = v["passe_compose"]
+        return "verb", f"{strip(il)} · {AUX_3SG[pc['aux']]} {strip(pc['participle'])}"
     if card.get("noun"):
         plural = card["noun"].get("plural")
-        return ("noun", f"die {strip(plural)}") if plural else None
+        return ("noun", f"les {strip(plural)}") if plural else None
+    if card.get("adjective"):
+        return "adjective", card["adjective"]["fem"]
     if card.get("pattern"):
         return "pattern", card["pattern"]["text"]
     return None
 
 
 def face3_pattern(card):
-    """Pattern shown on face 3: only for verbs and nouns, whose face 2 shows their forms."""
-    if (card.get("verb") or card.get("noun")) and card.get("pattern"):
+    """Pattern shown on face 3: for verbs, nouns and adjectives, whose face 2
+    shows their forms."""
+    if (card.get("verb") or card.get("noun") or card.get("adjective")) and card.get("pattern"):
         return card["pattern"]["text"]
     return None
 
 
-def spoken_lines(card):
-    """{index: text} for the audio files <card-id>_<index>.mp3. See FORMAT.md, Audio.
-    _0 headword, _1 the face-2 grammar line, _2 example, _3 the face-3 pattern."""
+def spoken_head(card):
     head = strip(card["headword"])
     if card.get("noun"):
-        head = f"{card['noun']['article']} {head}"
+        art = card["noun"]["article"]
+        head = f"{art}{head}" if art.endswith("'") else f"{art} {head}"
     if card.get("lead"):
-        head = f"{card['lead']} {head}"
+        head = f"{head} {card['lead']}" if card["pos"] == "verb" else f"{card['lead']} {head}"
+    return head
+
+
+def spoken_lines(card):
+    """{index: text} for the audio files <card-id>_<index>.mp3.
+    _0 headword, _1 the face-2 grammar line, _2 example, _3 the face-3 pattern."""
+    head = spoken_head(card)
     lines = {0: head if head[-1:] in ".!?" else head + "."}
     g = grammar_line(card)
     if g:
         kind, text = g
-        lines[1] = (text.replace(" · ", ". ") if kind == "verb" else text) + "."
-    lines[2] = strip(card["example"]["de"]).replace("\n", " ")  # dialogue line breaks are not spoken
+        text = text.replace(" · ", ". ") if kind == "verb" else text
+        lines[1] = text if text[-1:] in ".!?" else text + "."
+    lines[2] = strip(card["example"]["fr"]).replace("\n", " ")
     p3 = face3_pattern(card)
     if p3:
-        lines[3] = p3 + "."
+        lines[3] = p3 if p3[-1:] in ".!?" else p3 + "."
     return lines
 
 

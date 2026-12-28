@@ -16,7 +16,7 @@ namespace progress {
 
 namespace {
 
-constexpr int MAX_CARDS = 400;  // about 3 KB of the settings storage
+constexpr int MAX_CARDS = 800;  // French fork: a whole textbook of cards; ~6.4 KB of the 24 KB NVS partition
 constexpr int BOXES = 8;
 constexpr uint16_t INTERVAL_DAYS[BOXES] = {0, 1, 2, 4, 8, 16, 32, 64};
 constexpr uint32_t MAGIC = 0x31475250;  // "PRG1"

@@ -1,3 +1,5 @@
 CONFIG_KNOEDEL_BOARD_WAVESHARE_175C=y
 # CONFIG_KNOEDEL_BOARD_M5_STOPWATCH is not set
 CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+# French fork: partitions.csv is the 32 MB table (content 27.94 MB);
+# firmware and content pack must be flashed together after a factory backup.

@@ -20,9 +20,11 @@ namespace {
 
 // CONTEXT: the turn of a dialogue that does not hold the word being learned,
 // between TEXT and the MUTED translation.
-constexpr uint32_t BG = 0x000000, TEXT = 0xF2F4F7, CONTEXT = 0xB4BDCA, MUTED = 0x9AA6B6, RING_OFF = 0x2A313C, WHITE = 0xFFFFFF,
-                   CHIP_TEXT = 0x10141A, DOT_OFF = 0x4A5361;
-constexpr uint32_t COVER_COLOR = 0xC8862B, COVER_BG = 0xF6EAD3;
+// Azur (GPT design spec, 2026-12-28): deep navy radial background, cyan accent.
+constexpr uint32_t BG = 0x050A14, BG_GLOW = 0x0E1E38, TEXT = 0xF4F8FF, CONTEXT = 0xCCD9EB, MUTED = 0xA1B4CC,
+                   RING_OFF = 0x233954, WHITE = 0xFFFFFF, CHIP_TEXT = 0x10141A, DOT_OFF = 0x344965,
+                   ACCENT = 0x65E6FF, SIDE_BG = 0x0B1728, SIDE_EDGE = 0x1E2F47;
+constexpr uint32_t COVER_COLOR = ACCENT, COVER_BG = 0x0C1B30;
 constexpr uint32_t KEY_A = 0xF2C14E, KEY_B = 0x4BA3D9;  // the yellow and the blue key
 
 // Text stays inside this radius so nothing touches the progress ring, and
@@ -35,7 +37,7 @@ struct Font {
     lgfx::PointerWrapper data;
     lgfx::VLWfont font;
 };
-Font f_de_xl, f_de_l, f_de_m, f_de_mb, f_de_s, f_de_xs, f_loc_m, f_loc_s, f_loc_l, f_clock;
+Font f_fr_xl, f_fr_l, f_fr_m, f_fr_mb, f_fr_s, f_fr_xs, f_loc_m, f_loc_s, f_loc_l, f_clock;
 bool s_cjk;  // the locale is written without spaces
 
 void load(Font &f, const uint8_t *blob)
@@ -46,6 +48,41 @@ void load(Font &f, const uint8_t *blob)
 
 // On black the accent needs to be lighter than on the paper-white web cards.
 uint32_t bright(uint32_t accent) { return mix(accent, WHITE, 0.42f); }
+
+// Azur background: radial glow centred at (CX, glow_cy), #142948 -> #070D19
+// at 216 px. Drawn as concentric discs; the animated stage square re-bakes
+// the same gradient into its corners (stage_disc) so no square patch shows.
+int s_glow_cy = CY;
+uint32_t bg_at(float x, float y)
+{
+    const float d = sqrtf((x - CX) * (x - CX) + (y - s_glow_cy) * (y - s_glow_cy));
+    // Ordered dither so the RGB565 steps do not show as concentric rings.
+    const int bayer = ((int)x * 7 + (int)y * 13) & 7;
+    return mix(BG_GLOW, BG, d / 216.0f + (bayer - 3.5f) / 256.0f);
+}
+void draw_bg(G *g, int glow_cy)
+{
+    s_glow_cy = glow_cy;
+    g->fillScreen(BG);
+    for (int y = 0; y < SCREEN; y++) {
+        const float dy = y - glow_cy;
+        if (fabsf(dy) >= 216) continue;
+        const int hw = (int)sqrtf(216.0f * 216.0f - dy * dy);
+        for (int x = CX - hw; x < CX + hw; x += 6) {
+            const int w = std::min(6, CX + hw - x);
+            g->fillRect(x, y, w, 1, bg_at(x + w / 2, y));
+        }
+    }
+}
+// Spec divider: 228 wide, fading ends, 30x3 accent dash in the middle.
+void draw_divider(G *g, int y)
+{
+    for (int i = 0; i < 228; i++) {
+        const float u = fabsf(i - 114) / 114.0f;
+        g->drawFastVLine(CX - 114 + i, y, 2, mix(0x486583, BG, u * u));
+    }
+    g->fillSmoothRoundRect(CX - 15, y - 1, 30, 3, 1, ACCENT);
+}
 
 // Widest line that fits between y0 and y1 on the round screen.
 float chord(float y0, float y1)
@@ -68,28 +105,18 @@ struct Ring {
 
 void draw_ring(G *g, int count, int index, uint32_t accent, bool bold = true)
 {
+    // Azur has no bezel ring; page dots carry the position instead.
+    (void)g; (void)bold;
     s_ring = {count, index, accent, bold};
-    const float step = 360.0f / count, gap = count > 1 ? 5.0f : 0.0f;
-    for (int i = 0; i < count; i++) {
-        float a0 = -90.0f + i * step + gap / 2, a1 = -90.0f + (i + 1) * step - gap / 2;
-        if (i == index) {
-            g->fillArc(CX, CY, bold ? 233 : 231, bold ? 221 : 225, a0, a1, bright(accent));
-        } else {
-            g->fillArc(CX, CY, 231, 225, a0, a1, RING_OFF);
-        }
-    }
 }
 
-// Which face of the card is showing.
-void draw_dots(G *g, int count, int index, uint32_t accent)
+// Page dots (Azur): centres 23 apart, selected 12 px accent, others 8 px weak.
+void draw_dots(G *g, int count, int index, uint32_t accent, int y = DOTS_Y)
 {
-    const int step = 18, x0 = CX - (count - 1) * step / 2;
+    (void)accent;
+    const int step = 23, x0 = CX - (count - 1) * step / 2;
     for (int i = 0; i < count; i++) {
-        if (i == index) {
-            circle(g, x0 + i * step, DOTS_Y, 4.5f, bright(accent));
-        } else {
-            circle(g, x0 + i * step, DOTS_Y, 3.5f, DOT_OFF);
-        }
+        circle(g, x0 + i * step, y, i == index ? 6.0f : 4.0f, i == index ? ACCENT : DOT_OFF);
     }
 }
 
@@ -106,7 +133,7 @@ struct Style {
 struct Styles {
     Style base;
     Style keyword;
-    const lgfx::IFont *mark_font;  // font of prefix / reflexive / article / auxiliary
+    const lgfx::IFont *mark_font;  // font of preposition / reflexive / article / auxiliary
     const lgfx::IFont *cjk_font;   // font of CJK characters (when the locale has them)
 };
 
@@ -160,22 +187,22 @@ Style style_for(const std::string &role, const Styles &st)
     if (role.empty()) {
         return st.keyword;
     }
-    if (role == "prefix") {
-        return {st.mark_font, th.prefix};
+    if (role == "prep") {
+        return {st.mark_font, th.prep};
     }
     if (role == "refl") {
         return {st.mark_font, th.refl};
     }
-    if (role == "der" || role == "die" || role == "das") {
-        return {st.mark_font, th.gender[role == "der" ? 0 : role == "die" ? 1 : 2]};
+    if (role == "le" || role == "la" || role == "les") {
+        return {st.mark_font, th.gender[role == "le" ? 0 : role == "la" ? 1 : 2]};
     }
-    if (role == "haben" || role == "sein") {
-        return {st.mark_font, th.aux[role == "sein"]};
+    if (role == "avoir" || role == "être") {
+        return {st.mark_font, th.aux[role == "être"]};
     }
     return st.base;  // unknown roles render as plain text
 }
 
-// Splits a string with {{markup}} into tokens: words for German and English,
+// Splits a string with {{markup}} into tokens: words for French and English,
 // single characters for CJK.
 std::vector<Token> tokenize(const char *s, const Styles &st)
 {
@@ -186,7 +213,7 @@ std::vector<Token> tokenize(const char *s, const Styles &st)
 
     auto flush = [&]() {
         if (!cur.empty()) {
-            // The separator of a grammar line ("fuhr · ist gefahren") never starts a line.
+            // The separator of a grammar line ("rentre · est rentré") never starts a line.
             const bool separator = cur == "·" && !out.empty() && !brk;
             out.push_back({cur, cur_style, space, (glue && !space && !brk) || separator, 0, brk});
             cur.clear();
@@ -245,7 +272,7 @@ std::vector<Token> tokenize(const char *s, const Styles &st)
             break;
         }
         const char *bar = close;
-        while (bar > open + 2 && bar[-1] >= 'a' && bar[-1] <= 'z') {
+        while (bar > open + 2 && ((bar[-1] >= 'a' && bar[-1] <= 'z') || (unsigned char)bar[-1] >= 0x80)) {  // roles may hold French letters (être)
             bar--;
         }
         const bool has_role = bar > open + 2 && bar < close && bar[-1] == '|';
@@ -426,14 +453,14 @@ struct Item {
     int n;  // lines reserved
     // PILL
     std::string pill_text;
-    Kasus kasus;
+    Prep prep;
     uint32_t accent;
     // result
     int y, height;
 };
 
 constexpr int PILL_H = 50, CHIP_H = 32;
-const char *const KASUS_LABEL[] = {"", "+ Akk", "+ Dat", "+ Gen"};
+const char *const PREP_LABEL[] = {"", "+ à", "+ de", "+ en", "+ chez"};
 
 Item text_item(G *g, const char *s, const Styles &st, int line_h, int baseline, int gap_before, bool phrases = false)
 {
@@ -451,23 +478,23 @@ Item text_item(G *g, const char *s, const Styles &st, int line_h, int baseline, 
     return it;
 }
 
-Item pill_item(const char *text, Kasus kasus, uint32_t accent, int gap_before)
+Item pill_item(const char *text, Prep prep, uint32_t accent, int gap_before)
 {
     Item it = {};
     it.type = Item::PILL;
     it.gap_before = gap_before;
     it.pill_text = text;
-    it.kasus = kasus;
+    it.prep = prep;
     it.accent = accent;
     return it;
 }
 
 int pill_width(G *g, const Item &it, int *text_w = nullptr, int *chip_w = nullptr)
 {
-    g->setFont(&f_de_mb.font);
+    g->setFont(&f_fr_mb.font);
     const int tw = g->textWidth(it.pill_text.c_str());
-    g->setFont(&f_de_s.font);
-    const int cw = it.kasus ? g->textWidth(KASUS_LABEL[it.kasus]) + 20 : 0;
+    g->setFont(&f_fr_s.font);
+    const int cw = it.prep ? g->textWidth(PREP_LABEL[it.prep]) + 20 : 0;
     if (text_w) {
         *text_w = tw;
     }
@@ -544,15 +571,15 @@ bool layout_at(G *g, std::vector<Item> &items, int shift)
 
 // Centred if possible. A block that is wide at one end (a pill on top, a long
 // last line) may only fit a little lower or higher. Returns false if nothing fits.
-bool layout(G *g, std::vector<Item> &items)
+bool layout(G *g, std::vector<Item> &items, int base_shift = 0)
 {
-    static const int SHIFTS[] = {0, 10, -10, 20, -20, 30};
+    static const int SHIFTS[] = {0, 10, -10, 20, -20, 30, -30, 40};
     for (int shift : SHIFTS) {
-        if (layout_at(g, items, shift)) {
+        if (layout_at(g, items, base_shift + shift)) {
             return true;
         }
     }
-    layout_at(g, items, 0);
+    layout_at(g, items, base_shift);
     return false;
 }
 
@@ -581,21 +608,22 @@ void render(G *g, const std::vector<Item> &items)
             }
             continue;
         }
-        // Pattern pill, with the governed case as a chip.
+        // Pattern pill, with the governed preposition as a chip.
         int text_w, chip_w;
         const int w = pill_width(g, it, &text_w, &chip_w), x = CX - w / 2;
         g->fillSmoothRoundRect(x, it.y, w, PILL_H, PILL_H / 2, mix(BG, it.accent, 0.34f));
-        g->setFont(&f_de_mb.font);
+        g->setFont(&f_fr_mb.font);
         g->setTextDatum(middle_left);
         g->setTextColor(bright(it.accent));
         g->drawString(it.pill_text.c_str(), x + 24, it.y + PILL_H / 2 + 1);
         if (chip_w) {
             const int chip_x = x + 24 + text_w + 12, chip_y = it.y + (PILL_H - CHIP_H) / 2;
-            g->fillSmoothRoundRect(chip_x, chip_y, chip_w, CHIP_H, CHIP_H / 2, deck_theme().kasus[it.kasus - 1]);
-            g->setFont(&f_de_s.font);
+            g->fillSmoothRoundRect(chip_x, chip_y, chip_w, CHIP_H, CHIP_H / 2,
+                                   it.prep <= PREP_EN ? deck_theme().prep_chip[it.prep - 1] : deck_theme().prep);
+            g->setFont(&f_fr_s.font);
             g->setTextDatum(middle_center);
             g->setTextColor(CHIP_TEXT);
-            g->drawString(KASUS_LABEL[it.kasus], chip_x + chip_w / 2, chip_y + CHIP_H / 2 + 1);
+            g->drawString(PREP_LABEL[it.prep], chip_x + chip_w / 2, chip_y + CHIP_H / 2 + 1);
         }
     }
 }
@@ -629,44 +657,44 @@ bool draw_single(G *g, const char *s, uint32_t color, bool marked, const Font *c
 }
 
 // Three lines under the stage. Face 1: lead, headword, gloss. Cover: the
-// title in the learner's language, the German title, level and size.
+// title in the learner's language, the French title, level and size.
 bool draw_title_block(G *g, const char *lead, const char *head, bool marked, const char *gloss, uint32_t accent, bool cover)
 {
-    static const Font *const HEAD[] = {&f_de_xl, &f_de_l, &f_de_mb};
-    static const Font *const SMALL[] = {&f_de_s};
+    static const Font *const HEAD[] = {&f_fr_xl, &f_fr_l, &f_fr_mb};
+    static const Font *const SMALL[] = {&f_fr_s};
     static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
-    const bool has_lead = lead[0] != 0;
+    (void)accent; (void)cover;
     bool fits = true;
-    if (has_lead) {
-        fits = draw_single(g, lead, MUTED, false, cover ? LOCAL : SMALL, cover ? 2 : 1, 328) && fits;
+    if (lead[0]) {
+        fits = draw_single(g, lead, MUTED, false, SMALL, 1, 264) && fits;
     }
-    fits = draw_single(g, head, bright(accent), marked, HEAD, 3, has_lead ? 365 : 350) && fits;
+    fits = draw_single(g, head, TEXT, marked, HEAD, 3, 272) && fits;
     if (gloss[0]) {
-        fits = draw_single(g, gloss, MUTED, false, cover ? SMALL : LOCAL, cover ? 1 : 2, has_lead ? 409 : 401) && fits;
+        fits = draw_single(g, gloss, CONTEXT, false, LOCAL, 2, 340) && fits;
     }
     return fits;
 }
 
-Styles german(const Card &card, const lgfx::IFont *regular)
+Styles french(const Card &card, const lgfx::IFont *regular)
 {
-    return {{regular, TEXT}, {&f_de_mb.font, bright(card.color)}, &f_de_mb.font, &f_loc_m.font};
+    return {{regular, TEXT}, {&f_fr_mb.font, bright(card.color)}, &f_fr_mb.font, &f_loc_m.font};
 }
 
-// A deck's title in the learner's language, its German title, level and size,
-// as one block centred below the picture. The German title is always drawn in
+// A deck's title in the learner's language, its French title, level and size,
+// as one block centred below the picture. The French title is always drawn in
 // the same font; one that does not fit one line is split into two lines of
 // about equal width.
 bool draw_cover(G *g, int deck)
 {
     static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
-    static const Font *const TITLES[] = {&f_de_l, &f_de_mb};
-    static const Font *const META[] = {&f_de_s};
+    static const Font *const TITLES[] = {&f_fr_l, &f_fr_mb};
+    static const Font *const META[] = {&f_fr_s};
     constexpr int CENTRE_Y = 352, LOCAL_GAP = 40, LINE_GAP = 44, META_GAP = 38;
 
     const DeckInfo info = deck_info(deck);
-    g->fillScreen(BG);
+    draw_bg(g, 147);
     draw_ring(g, deck_count(), deck, COVER_COLOR, false);
-    const std::string meta = std::string(info.level) + " · " + std::to_string(info.cards) + " Karten";
+    const std::string meta = std::string(info.level) + " · " + std::to_string(info.cards) + " cartes";
 
     // The title in the large font, on one line or split into two; if a line
     // is still too wide (one long word: "Fitnessstudio"), all of it in the smaller one.
@@ -709,17 +737,64 @@ bool draw_cover(G *g, int deck)
     bool fits = draw_single(g, info.title_local, MUTED, false, LOCAL, 2, y);
     y += LOCAL_GAP;
     for (int i = 0; i < n; i++, y += LINE_GAP) {
-        fits = draw_single(g, lines[i].c_str(), bright(COVER_COLOR), false, TITLE, 1, y) && fits;
+        fits = draw_single(g, lines[i].c_str(), TEXT, false, TITLE, 1, y) && fits;
     }
-    return draw_single(g, meta.c_str(), MUTED, false, META, 1, y - LINE_GAP + META_GAP) && fits;
+    return draw_single(g, meta.c_str(), ACCENT, false, META, 1, y - LINE_GAP + META_GAP) && fits;
+}
+
+
+// Azur part-of-speech capsule: 122x38 min, radius 19, abbrev + Chinese.
+// Gender comes from the article markup the importer baked into the headword
+// ({{le|le}} / {{la|la}} / {{les|les}}); verbs/adjectives from grammar_kind.
+struct Chip { const char *abbr; const char *zh; uint32_t fg, bg; };
+Chip chip_for(const Card &card)
+{
+    const std::string h = card.headword;
+    if (h.find("|le}}") != std::string::npos) return {"m.", "阳性", 0x75B9FF, 0x122E50};
+    if (h.find("|la}}") != std::string::npos) return {"f.", "阴性", 0xFF92C1, 0x451F37};
+    if (h.find("|les}}") != std::string::npos) return {"pl.", "复数", 0xB394FF, 0x2A2145};
+    if (card.grammar_kind == GRAMMAR_VERB) return {"v.", "动词", 0x52ECB4, 0x10372F};
+    if (card.grammar_kind == GRAMMAR_ADJECTIVE) return {"adj.", "", 0xFFC669, 0x3D2E10};
+    return {"expr.", "短语", 0x65E6FF, 0x0F2F3D};
+}
+void draw_chip(G *g, const Card &card, int cy)
+{
+    const Chip c = chip_for(card);
+    g->setFont(&f_fr_s.font);
+    const int wa = g->textWidth(c.abbr);
+    g->setFont(&f_loc_s.font);
+    const int wz = c.zh[0] ? g->textWidth(c.zh) + 8 : 0;
+    const int w = std::max(122, wa + wz + 40), x = CX - w / 2;
+    g->fillSmoothRoundRect(x, cy - 19, w, 38, 19, c.bg);
+    int tx = CX - (wa + wz) / 2;
+    g->setFont(&f_fr_s.font);
+    g->setTextDatum(middle_left);
+    g->setTextColor(c.fg);
+    g->drawString(c.abbr, tx, cy + 1);
+    if (c.zh[0]) {
+        g->setFont(&f_loc_s.font);
+        g->drawString(c.zh, tx + wa + 8, cy + 1);
+    }
 }
 
 bool draw_front(G *g, int deck, int index, const Card &card)
 {
-    g->fillScreen(BG);
-    draw_ring(g, deck_info(deck).cards, index, card.color);
+    static const Font *const HEAD[] = {&f_fr_xl, &f_fr_l, &f_fr_mb};
+    static const Font *const SMALL[] = {&f_fr_s};
+    static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
+    draw_bg(g, 148);
     draw_dots(g, face_count(deck, index), 0, card.color);
-    return draw_title_block(g, card.lead, card.headword, true, card.gloss, card.color, false);
+    bool fits = true;
+    if (card.lead[0]) {
+        fits = draw_single(g, card.lead, MUTED, false, SMALL, 1, 264) && fits;
+    }
+    // Azur: white headword (article keeps its gender colour), gloss, capsule.
+    fits = draw_single(g, card.headword, TEXT, true, HEAD, 3, 272) && fits;
+    if (card.gloss[0]) {
+        fits = draw_single(g, card.gloss, CONTEXT, false, LOCAL, 2, 340) && fits;
+    }
+    draw_chip(g, card, 398);
+    return fits;
 }
 
 // In a dialogue, the turns without a marked word are only context: one step
@@ -752,43 +827,65 @@ void dim_context_turns(std::vector<Token> &tokens, const Style &base)
 
 bool draw_example(G *g, int deck, int index, const Card &card)
 {
-    g->fillScreen(BG);
-    draw_ring(g, deck_info(deck).cards, index, card.color);
+    static const Font *const BIG[] = {&f_fr_l, &f_fr_mb};
+    static const Font *const SMALL[] = {&f_fr_s};
+    draw_bg(g, 126);
     draw_dots(g, face_count(deck, index), 1, card.color);
-
-    std::vector<Item> items;
+    bool fits = true;
+    int shift = 72;  // example block centred near y 300, under the divider
     if (card.grammar_kind == GRAMMAR_PATTERN) {
-        items.push_back(pill_item(card.grammar, card.kasus2, card.color, 0));
+        std::vector<Item> pill;
+        pill.push_back(pill_item(card.grammar, card.prep2, card.color, 0));
+        fits = layout(g, pill, -92) && fits;  // pill near y 135
+        render(g, pill);
     } else if (card.grammar_kind != GRAMMAR_NONE) {
-        items.push_back(text_item(g, card.grammar, german(card, &f_de_mb.font), 37, 27, 0));
+        // Azur: small grammar label, big conjugation/plural in the chip colour.
+        const char *label = card.grammar_kind == GRAMMAR_VERB ? "Présent"
+                            : card.grammar_kind == GRAMMAR_NOUN ? "Pluriel" : "Féminin";
+        fits = draw_single(g, label, MUTED, false, SMALL, 1, 84) && fits;
+        fits = draw_single(g, card.grammar, chip_for(card).fg, true, BIG, 2, 146) && fits;
+    } else {
+        shift = 20;
     }
-    const Styles de = german(card, &f_de_m.font);
-    items.push_back(text_item(g, card.example, de, 37, 27, items.empty() ? 0 : 20));
-    dim_context_turns(items.back().tokens, de.base);
-    const Styles tr = {{&f_loc_s.font, MUTED}, {&f_loc_s.font, MUTED}, &f_loc_s.font, &f_loc_s.font};
-    items.push_back(text_item(g, card.translation, tr, s_cjk ? 31 : 29, 23, 16, s_cjk));
-    const bool fits = layout(g, items);
+    draw_divider(g, 200);
+    std::vector<Item> items;
+    const Styles fr = french(card, &f_fr_m.font);
+    items.push_back(text_item(g, card.example, fr, 40, 29, 0));
+    dim_context_turns(items.back().tokens, fr.base);
+    const Styles tr = {{&f_loc_s.font, CONTEXT}, {&f_loc_s.font, CONTEXT}, &f_loc_s.font, &f_loc_s.font};
+    items.push_back(text_item(g, card.translation, tr, s_cjk ? 34 : 31, 24, 18, s_cjk));
+    fits = layout(g, items, shift) && fits;
     render(g, items);
     return fits;
 }
 
 bool draw_tip(G *g, int deck, int index, const Card &card)
 {
-    g->fillScreen(BG);
-    draw_ring(g, deck_info(deck).cards, index, card.color);
+    static const Font *const TITLE[] = {&f_fr_l};
+    draw_bg(g, 131);
     draw_dots(g, face_count(deck, index), 2, card.color);
-
+    // Azur lightbulb in a navy disc.
+    circle(g, CX, 126, 54, 0x13365A);
+    g->drawCircle(CX, 126, 54, 0x245781);
+    circle(g, CX, 118, 21, 0x13365A);
+    g->drawCircle(CX, 118, 21, ACCENT);
+    line(g, CX, 132, CX, 118, 3.5f, ACCENT);
+    line(g, CX - 8, 108, CX, 118, 3.5f, ACCENT);
+    line(g, CX + 8, 108, CX, 118, 3.5f, ACCENT);
+    line(g, CX - 9, 143, CX + 9, 143, 4, TEXT);
+    line(g, CX - 7, 151, CX + 7, 151, 4, TEXT);
+    bool fits = draw_single(g, "ASTUCE", ACCENT, false, TITLE, 1, 220);
     std::vector<Item> items;
-    const Styles label = {{&f_de_s.font, MUTED}, {&f_de_s.font, MUTED}, &f_de_s.font, &f_de_s.font};
-    items.push_back(text_item(g, "T I P P", label, 28, 21, 0));
     if (card.pattern3[0]) {
-        items.push_back(pill_item(card.pattern3, card.kasus3, card.color, 12));
+        items.push_back(pill_item(card.pattern3, card.prep3, card.color, 0));
     }
     if (card.tip[0]) {
-        items.push_back(text_item(g, card.tip, german(card, &f_de_m.font), 40, 29, 16, s_cjk));
+        items.push_back(text_item(g, card.tip, french(card, &f_fr_m.font), 42, 30, items.empty() ? 0 : 16, s_cjk));
     }
-    const bool fits = layout(g, items);
-    render(g, items);
+    if (!items.empty()) {
+        fits = layout(g, items, items.size() > 1 ? 104 : 96) && fits;
+        render(g, items);
+    }
     return fits;
 }
 
@@ -805,7 +902,7 @@ int s_stage_x = STAGE_X, s_stage_y = STAGE_Y, s_stage_size = STAGE_SIZE;  // set
 // A stage with the fonts every character needs.
 character::Stage stage_at(int cx, int cy, int r, uint32_t bg, uint32_t accent)
 {
-    return {cx, cy, r, bg, accent, &f_de_xs.font, &f_de_s.font, &f_de_xl.font};
+    return {cx, cy, r, bg, accent, &f_fr_xs.font, &f_fr_s.font, &f_fr_xl.font};
 }
 
 // The empty disc is the same every frame: draw it once per colour and copy it.
@@ -813,7 +910,7 @@ void stage_disc(G *g, const character::Stage &at, int who)
 {
     static lgfx::LGFX_Sprite disc;
     static uint32_t disc_bg = 0xFFFFFFFF;
-    static int disc_who = -1, disc_r = -1;
+    static int disc_who = -1, disc_r = -1, disc_cx = -1, disc_cy = -1, disc_glow = -1;
     const int size = at.r * 2 + 3;
     if (disc.getBuffer() == nullptr || disc.width() != size) {
         disc.deleteSprite();
@@ -822,20 +919,34 @@ void stage_disc(G *g, const character::Stage &at, int who)
         disc.createSprite(size, size);
         disc_r = -1;
     }
-    if (disc_bg != at.bg || disc_who != who || disc_r != at.r) {
+    if (disc_bg != at.bg || disc_who != who || disc_r != at.r || disc_cx != at.cx || disc_cy != at.cy ||
+        disc_glow != s_glow_cy) {
+        // Bake the Azur radial background into the square's corners so the
+        // per-frame stage push leaves no square patch on the gradient.
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x += 4) {
+                const int w = std::min(4, size - x);
+                disc.fillRect(x, y, w, 1, bg_at(at.cx - at.r - 1 + x + w / 2, at.cy - at.r - 1 + y));
+            }
+        }
         character::Stage st = at;
         st.cx = st.cy = at.r + 1;
-        disc.fillScreen(BG);
         character::draw_background(&disc, st, who);
         disc_bg = at.bg;
         disc_who = who;
         disc_r = at.r;
+        disc_cx = at.cx;
+        disc_cy = at.cy;
+        disc_glow = s_glow_cy;
     }
     disc.pushSprite(g, at.cx - at.r - 1, at.cy - at.r - 1);
     s_stage_x = at.cx - at.r - 1;
     s_stage_y = at.cy - at.r - 1;
     s_stage_size = size;
 }
+
+// Azur stage disc: navy tinted by the card colour, not the pastel pack bg.
+uint32_t stage_bg(uint32_t accent) { return mix(0x10233F, accent, 0.16f); }
 
 // The deck's character greeting on the cover. Names a character does not have
 // are ignored, so one list serves them all: Knödel raises an arm, Brezel a paw.
@@ -878,7 +989,7 @@ void disc_vgradient(G *g, float cx, float cy, float r, uint32_t top, uint32_t bo
 
 void disc_rgradient(G *g, float cx, float cy, float r, uint32_t centre, uint32_t edge)
 {
-    const int steps = 14;
+    const int steps = 40;
     for (int i = 0; i < steps; i++) {
         const float u = (float)i / (steps - 1);
         circle(g, cx, cy, (r - 1.2f) * (1 - u * 0.92f), mix(edge, centre, u));
@@ -1126,12 +1237,12 @@ const character::Anim &timer_anim(bool focus, bool running)
 
 void init(const FontBlobs &b)
 {
-    load(f_de_xl, b.de_xl);
-    load(f_de_l, b.de_l);
-    load(f_de_m, b.de_m);
-    load(f_de_mb, b.de_mb);
-    load(f_de_s, b.de_s);
-    load(f_de_xs, b.de_xs);
+    load(f_fr_xl, b.fr_xl);
+    load(f_fr_l, b.fr_l);
+    load(f_fr_m, b.fr_m);
+    load(f_fr_mb, b.fr_mb);
+    load(f_fr_s, b.fr_s);
+    load(f_fr_xs, b.fr_xs);
     load(f_clock, b.clock);
 }
 
@@ -1148,17 +1259,133 @@ void set_locale(const uint8_t *loc_m, const uint8_t *loc_s, const uint8_t *loc_l
     s_stage_card_deck = -1;  // cached strings belong to the previous pack
 }
 
-bool draw_menu(G *g, int index, int count, const char *title, const char *sub)
+
+// ---- Azur menu / setting glyphs -------------------------------------------------
+// kind: 0 clock, 1 Aa cards, 2 review, 3 gear (home); settings reuse 0/3 plus
+// 4 language, 5 volume, 6 brightness, 7 wifi, 8 power.
+void glyph_clock(G *g, float cx, float cy, float r, uint32_t col)
+{
+    g->drawCircle((int)cx, (int)cy, (int)r, col);
+    g->drawCircle((int)cx, (int)cy, (int)r - 1, col);
+    const float h = ((s_hour % 12) + s_minute / 60.0f) * 30 * DEG;
+    const float m = (s_minute + s_second / 60.0f) * 6 * DEG;
+    line(g, cx, cy, cx + sinf(h) * r * 0.52f, cy - cosf(h) * r * 0.52f, r * 0.11f, col);
+    line(g, cx, cy, cx + sinf(m) * r * 0.78f, cy - cosf(m) * r * 0.78f, r * 0.08f, col);
+    circle(g, cx, cy, r * 0.07f + 1, col);
+}
+void glyph_review(G *g, float cx, float cy, float r, uint32_t col)
+{
+    // History arrow around a small clock (Azur review icon).
+    for (int i = 0; i < 40; i++) {
+        const float a0 = (-50 + i * 7.5f) * DEG, a1 = a0 + 7.5f * DEG;
+        line(g, cx + cosf(a0) * r, cy + sinf(a0) * r, cx + cosf(a1) * r, cy + sinf(a1) * r, r * 0.09f, col);
+    }
+    const float a = -50 * DEG;
+    const float tx = cx + cosf(a) * r, ty = cy + sinf(a) * r;
+    line(g, tx, ty, tx - r * 0.34f, ty - r * 0.05f, r * 0.09f, col);
+    line(g, tx, ty, tx + r * 0.02f, ty - r * 0.36f, r * 0.09f, col);
+    line(g, cx, cy, cx, cy - r * 0.55f, r * 0.09f, col);
+    line(g, cx, cy, cx + r * 0.42f, cy + r * 0.2f, r * 0.09f, col);
+    circle(g, cx, cy, r * 0.07f + 1, col);
+}
+void glyph_gear(G *g, float cx, float cy, float r, uint32_t col)
+{
+    for (int i = 0; i < 8; i++) {
+        const float a = i * 45 * DEG;
+        line(g, cx + cosf(a) * r * 0.78f, cy + sinf(a) * r * 0.78f, cx + cosf(a) * r, cy + sinf(a) * r, r * 0.2f, col);
+    }
+    g->drawCircle((int)cx, (int)cy, (int)(r * 0.8f), col);
+    g->drawCircle((int)cx, (int)cy, (int)(r * 0.8f) - 1, col);
+    g->drawCircle((int)cx, (int)cy, (int)(r * 0.34f), col);
+}
+void glyph_aa(G *g, float cx, float cy, float r, uint32_t col)
+{
+    // Mini stacked cards for side previews.
+    const vec::Pen p = vec::Pen::make(g, cx, cy, r / 36.0f);
+    p.turn(-12).rect(-17, -21, 34, 42, 6, 0x2E3FA8);
+    p.turn(10).rect(-17, -21, 34, 42, 6, 0x256FB8);
+    p.turn(-3).rect(-17, -21, 34, 42, 6, 0x5FC8E8);
+    g->setFont(&f_fr_s.font);
+    g->setTextDatum(middle_center);
+    g->setTextColor(0x0B1B30);
+    g->drawString("Aa", (int)cx, (int)cy - 2);
+    (void)col;
+}
+void glyph(G *g, int kind, float cx, float cy, float r, uint32_t col)
+{
+    switch (kind) {
+    case 0: glyph_clock(g, cx, cy, r, col); break;
+    case 1: glyph_aa(g, cx, cy, r, col); break;
+    case 2: glyph_review(g, cx, cy, r, col); break;
+    case 3: glyph_gear(g, cx, cy, r, col); break;
+    case 4:  // language
+        g->drawCircle((int)cx, (int)cy, (int)r, col);
+        g->drawEllipse((int)cx, (int)cy, (int)(r * 0.45f), (int)r, col);
+        line(g, cx - r, cy, cx + r, cy, 2.5f, col);
+        break;
+    case 5: {  // volume: speaker + waves
+        const vec::Pen p = vec::Pen::make(g, cx, cy, r / 36.0f);
+        vec::Path sp;
+        sp.to(-22, -8).to(-10, -8).to(6, -22).to(6, 22).to(-10, 8).to(-22, 8);
+        p.area(sp, col);
+        for (int i = 0; i < 2; i++) {
+            const float rr = (16 + i * 10) * r / 36.0f;
+            for (int j = 0; j < 8; j++) {
+                const float a0 = (-45 + j * 11) * DEG, a1 = a0 + 11 * DEG;
+                line(g, cx + 8 * r / 36.0f + cosf(a0) * rr, cy + sinf(a0) * rr,
+                     cx + 8 * r / 36.0f + cosf(a1) * rr, cy + sinf(a1) * rr, 3.5f, col);
+            }
+        }
+        break;
+    }
+    case 6:  // brightness: sun
+        circle(g, cx, cy, r * 0.42f, col);
+        for (int i = 0; i < 8; i++) {
+            const float a = i * 45 * DEG;
+            line(g, cx + cosf(a) * r * 0.62f, cy + sinf(a) * r * 0.62f, cx + cosf(a) * r, cy + sinf(a) * r, 4, col);
+        }
+        break;
+    case 7:  // wifi arcs + dot
+        for (int i = 0; i < 3; i++) {
+            const float rr = r * (0.45f + i * 0.32f);
+            for (int j = 0; j < 10; j++) {
+                const float a0 = (-135 + j * 9) * DEG, a1 = a0 + 9 * DEG;
+                line(g, cx + cosf(a0) * rr, cy + r * 0.55f + sinf(a0) * rr, cx + cosf(a1) * rr,
+                     cy + r * 0.55f + sinf(a1) * rr, 4, col);
+            }
+        }
+        circle(g, cx, cy + r * 0.55f, 4.5f, col);
+        break;
+    default:  // power
+        g->fillArc((int)cx, (int)cy, (int)r, (int)r - 5, -55, 235, col);
+        line(g, cx, cy - r * 1.15f, cx, cy - r * 0.25f, 6, col);
+        break;
+    }
+}
+void side_icon(G *g, int kind, float cx, float cy)
+{
+    circle(g, cx, cy, 36, SIDE_BG);
+    g->drawCircle((int)cx, (int)cy, 36, SIDE_EDGE);
+    glyph(g, kind, cx, cy, 19, MUTED);
+}
+
+bool draw_menu(G *g, int index, int count, const char *title, const char *sub, bool home)
 {
     static const Font *const TITLE[] = {&f_loc_l, &f_loc_m};
-    g->fillScreen(BG);
+    draw_bg(g, 182);
     draw_ring(g, count, index, COVER_COLOR, false);
-    const bool fits = draw_single(g, title, bright(COVER_COLOR), false, TITLE, 2, MENU_TITLE_Y);
+    if (home && count == 4) {
+        // Azur: previous/next previews at the sides, page dots below.
+        side_icon(g, (index + count - 1) % count, 78, 185);
+        side_icon(g, (index + 1) % count, 390, 185);
+        draw_dots(g, count, index, ACCENT, 381);
+    }
+    const bool fits = draw_single(g, title, TEXT, false, TITLE, 2, MENU_TITLE_Y);
     if (sub != nullptr && sub[0]) {
-        g->setFont(&f_loc_s.font);
+        g->setFont(&f_fr_xs.font);
         g->setTextDatum(middle_center);
-        g->setTextColor(0x9A968Eu);
-        g->drawString(sub, CX, MENU_TITLE_Y + 38);
+        g->setTextColor(DOT_OFF);
+        g->drawString(sub, CX, 414);
     }
     return fits;
 }
@@ -1235,7 +1462,7 @@ static void notes_icon(G *g, const character::Stage &st, float clock)
     twinkle(g, cx + 96 * k, cy - 62 * k, (4 + 6 * fabsf(sinf(clock * 1.3f + 2))) * k, 0xFFFFFF);
 }
 
-// The sentence book: an open book with German quotation marks on the left
+// The sentence book: an open book with French quotation marks on the left
 // page, lines being written on the right one. The book and its light are
 // drawn once into a sprite, like the notes' picture.
 static void sentences_still(G *g, const character::Stage &st)
@@ -1302,9 +1529,70 @@ static void sentences_icon(G *g, const character::Stage &st, float clock)
     twinkle(g, st.cx + 92 * k, st.cy - 70 * k, (4 + 6 * fabsf(sinf(clock * 1.2f + 1))) * k, 0xFFFFFF);
 }
 
-void draw_menu_stage(G *g, MenuIcon icon, float t, float clock)
+
+// Azur home centre icon, drawn once into a sprite (gradient baked in) and
+// pushed each frame with a gentle bob; twinkles animate on top.
+void home_icon_stage(G *g, int index, float clock)
 {
-    character::Stage st = stage_at(CX, MENU_CY, MENU_R, icon == ICON_GEAR ? 0xE3E7EEu : COVER_BG, COVER_COLOR);
+    static lgfx::LGFX_Sprite still;
+    static int still_index = -1, still_minute = -1;
+    const int size = MENU_SIZE;
+    if (still.getBuffer() == nullptr || still.width() != size) {
+        still.deleteSprite();
+        still.setPsram(true);
+        still.setColorDepth(16);
+        still.createSprite(size, size);
+        still_index = -1;
+    }
+    if (still_index != index || (index == 0 && still_minute != s_minute)) {
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x += 4) {
+                const int w = std::min(4, size - x);
+                still.fillRect(x, y, w, 1, bg_at(MENU_X + x + w / 2, MENU_Y + y));
+            }
+        }
+        const float cx = size / 2.0f, cy = size / 2.0f;
+        if (index == 1) {
+            // Azur stacked Aa cards: 113x136, rotations -14.3 / 12.6 / -3.4.
+            const vec::Pen p = vec::Pen::make(&still, cx, cy, 1);
+            p.move(-14, -9).turn(-14.3f).rect(-56, -68, 113, 136, 19, 0x2E3FA8);
+            p.move(16, -3).turn(12.6f).rect(-56, -68, 113, 136, 19, 0x256FB8);
+            p.turn(-3.4f).rect(-56, -68, 113, 136, 19, 0x5FC8E8);
+            still.setFont(&f_fr_xl.font);
+            still.setTextDatum(middle_center);
+            still.setTextColor(0x0B1B30);
+            still.drawString("Aa", (int)cx, (int)cy - 14);
+            line(&still, cx - 26, cy + 26, cx + 26, cy + 26, 5, 0x0B1B30);
+        } else if (index == 0) {
+            glyph_clock(&still, cx, cy, 74, ACCENT);
+            for (int i = 0; i < 12; i++) {
+                const float a = i * 30 * DEG;
+                line(&still, cx + sinf(a) * 88, cy - cosf(a) * 88, cx + sinf(a) * 96, cy - cosf(a) * 96, 4, MUTED);
+            }
+        } else if (index == 2) {
+            glyph_review(&still, cx, cy, 76, ACCENT);
+        } else {
+            glyph_gear(&still, cx, cy, 78, ACCENT);
+        }
+        still_index = index;
+        still_minute = s_minute;
+    }
+    const int dy = (int)lroundf(sinf(clock * 1.6f) * 3);
+    still.pushSprite(g, MENU_X, MENU_Y + dy);
+    s_stage_x = MENU_X;
+    s_stage_y = MENU_Y;
+    s_stage_size = size;
+    twinkle(g, CX - 92, MENU_CY - 78, 4 + 5 * fabsf(sinf(clock * 1.7f)), ACCENT);
+    twinkle(g, CX + 96, MENU_CY - 60, 3 + 5 * fabsf(sinf(clock * 1.3f + 2)), ACCENT);
+}
+
+void draw_menu_stage(G *g, MenuIcon icon, float t, float clock, int index, int count)
+{
+    if (index >= 0 && count == 4) {  // Azur home menu
+        home_icon_stage(g, index, clock);
+        return;
+    }
+    character::Stage st = stage_at(CX, MENU_CY, MENU_R, stage_bg(COVER_COLOR), COVER_COLOR);
     if (icon == ICON_GAME) {  // the game draws its own: the vortex, a ship going round
         orbit::draw_icon(g, st.cx, st.cy, st.r, clock);
         restore_ring(g);
@@ -1363,7 +1651,7 @@ void draw_menu_stage(G *g, MenuIcon icon, float t, float clock)
 bool draw_question(G *g, int deck, int card, int index, int count, bool hint)
 {
     const Card c = deck_card(deck, card);
-    g->fillScreen(BG);
+    draw_bg(g, 148);
     draw_ring(g, count, index, c.color);
     return draw_title_block(g, "", "?", false, hint ? c.gloss : "", c.color, false);
 }
@@ -1371,7 +1659,7 @@ bool draw_question(G *g, int deck, int card, int index, int count, bool hint)
 bool draw_answer(G *g, int deck, int card, int index, int count)
 {
     const Card c = deck_card(deck, card);
-    g->fillScreen(BG);
+    draw_bg(g, 148);
     draw_ring(g, count, index, c.color);
     const bool fits = draw_title_block(g, c.lead, c.headword, true, c.gloss, c.color, false);
     // The two answers, next to their keys and in the keys' colours.
@@ -1383,28 +1671,48 @@ bool draw_answer(G *g, int deck, int card, int index, int count)
     return fits;
 }
 
-bool draw_setting(G *g, int index, int count, const char *name, const char *value, const char *hint)
+bool draw_setting(G *g, int index, int count, const char *name, const char *value, const char *hint, float frac)
 {
-    static const Font *const HEAD[] = {&f_de_xl, &f_de_l, &f_de_mb};
-    static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
+    static const Font *const HEAD[] = {&f_fr_xl, &f_fr_l, &f_fr_mb};
+    static const Font *const LOCAL[] = {&f_loc_l, &f_loc_m};
     static const Font *const LOCAL_S[] = {&f_loc_s};
-    g->fillScreen(BG);
+    static const int KIND[6] = {4, 0, 5, 6, 7, 8};  // language,time,volume,brightness,wifi,power
+    const int kind = index >= 0 && index < 6 ? KIND[index] : 3;
+    draw_bg(g, 188);
     draw_ring(g, count, index, COVER_COLOR, false);
-    bool fits = draw_single(g, name, MUTED, false, LOCAL, 2, 160);
-    if (value == nullptr) {
-        // The power symbol: a ring open at the top, and a bar through the gap.
-        const int y = 232;
-        const uint32_t col = bright(COVER_COLOR);
-        g->fillArc(CX, y, 31, 24, -55, 235, col);
-        circle(g, CX + 27.5f * cosf(-55 * DEG), y + 27.5f * sinf(-55 * DEG), 3.5f, col);
-        circle(g, CX + 27.5f * cosf(235 * DEG), y + 27.5f * sinf(235 * DEG), 3.5f, col);
-        line(g, CX, y - 38, CX, y - 8, 7, col);
-    } else {
-        // Values written in the locale's script use its font; the rest the big German one.
-        const bool local = (unsigned char)value[0] >= 0x80;
-        fits = draw_single(g, value, bright(COVER_COLOR), false, local ? LOCAL : HEAD, local ? 2 : 3, 232) && fits;
+    if (count == 6) {
+        side_icon(g, KIND[(index + count - 1) % count], 80, 212);
+        side_icon(g, KIND[(index + 1) % count], 388, 212);
+        draw_dots(g, count, index, ACCENT, 387);
     }
-    return draw_single(g, hint, DOT_OFF, false, LOCAL_S, 1, 305) && fits;
+    bool fits = draw_single(g, name, TEXT, false, LOCAL, 2, 86);
+    if (frac >= 0) {
+        // Azur arc: r78, width 9, from 135deg sweeping 270deg clockwise.
+        const int cx = CX, cy = 212;
+        g->fillArc(cx, cy, 83, 74, 135, 405, RING_OFF);
+        if (frac > 0) {
+            const float end = 135 + 270 * frac;
+            for (float a = 135; a < end; a += 6) {
+                const float u = (a - 135) / 270.0f;
+                const uint32_t col = u < 0.5f ? mix(0x3D4AC8, 0x2A6FC0, u * 2) : mix(0x2A6FC0, 0x3FB9D8, u * 2 - 1);
+                g->fillArc(cx, cy, 83, 74, a, std::min(a + 6.5f, end), col);
+            }
+            const float ea = end * DEG;
+            circle(g, cx + cosf(ea) * 78.5f, cy + sinf(ea) * 78.5f, 7, TEXT);
+        }
+        glyph(g, kind, cx, cy, 40, ACCENT);
+        fits = draw_single(g, value, TEXT, false, HEAD, 3, 323) && fits;
+    } else {
+        glyph(g, kind, CX, 212, 52, value == nullptr ? 0xFF92C1 : ACCENT);
+        if (value != nullptr) {
+            const bool local = (unsigned char)value[0] >= 0x80;
+            fits = draw_single(g, value, TEXT, false, local ? LOCAL : HEAD, local ? 2 : 3, 323) && fits;
+        }
+    }
+    if (hint[0]) {
+        fits = draw_single(g, hint, DOT_OFF, false, LOCAL_S, 1, 363) && fits;
+    }
+    return fits;
 }
 
 int face_count(int deck, int card)
@@ -1436,7 +1744,7 @@ void card_stage(G *g, int deck, int index, int cx, int cy, int r, float t, float
         s_stage_card_deck = deck;
         s_stage_card_index = index;
     }
-    character::Stage st = stage_at(cx, cy, r, card.background, card.color);
+    character::Stage st = stage_at(cx, cy, r, stage_bg(card.color), card.color);
     stage_disc(g, st, card.anim.who);
     character::draw(g, st, card.anim, t, clock);
 }
@@ -1481,7 +1789,7 @@ void draw_stage(G *g, int deck, int index, float t, float clock)
             s_stage_card_deck = deck;
             s_stage_card_index = index;
         }
-        st.bg = card.background;
+        st.bg = stage_bg(card.color);
         st.accent = card.color;
         anim = card.anim;
     }
@@ -1512,41 +1820,37 @@ namespace {
 // CLOCK_STAGE_MAX: the picture overshoots a little when it pops up; the square
 // cleared and pushed every frame must hold it then too (and stay clear of the
 // seconds ticks at the bottom).
-constexpr int CLOCK_STAGE_CY = 314, CLOCK_STAGE_R = 122, CLOCK_STAGE_MAX = 128;
+constexpr int CLOCK_STAGE_CY = 336, CLOCK_STAGE_R = 80, CLOCK_STAGE_MAX = 86;
 }
 
 bool draw_clock(G *g, const ClockFace &f)
 {
     static const Font *const DIGITS[] = {&f_clock};
     static const Font *const DATE[] = {&f_loc_s};
-    static const Font *const SMALL[] = {&f_de_s};
-    static const Font *const WORD[] = {&f_de_xl, &f_de_l, &f_de_mb};
+    static const Font *const WORD[] = {&f_fr_xl, &f_fr_l, &f_fr_mb};
     static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
-    g->fillScreen(BG);
+    draw_bg(g, 154);
     s_ring.count = 0;
-    // The seconds, as 60 ticks round the edge: those that have passed light up.
+    // Azur ticks: 60 around r205; cardinals cyan, five-minute marks lighter,
+    // the current second in accent.
     for (int i = 0; i < 60; i++) {
-        const float a = (i * 6 - 90) * DEG, r0 = i % 5 ? 222 : 215;
-        const uint32_t col = i <= f.second ? (i % 5 ? bright(COVER_COLOR) : mix(COVER_COLOR, WHITE, 0.65f)) : RING_OFF;
-        line(g, CX + cosf(a) * r0, CY + sinf(a) * r0, CX + cosf(a) * 230, CY + sinf(a) * 230, i % 5 ? 3.0f : 4.5f, col);
+        const float a = (i * 6 - 90) * DEG;
+        const bool cardinal = i % 15 == 0, five = i % 5 == 0;
+        const float r1 = 206, r0 = cardinal || five ? 193 : 200;
+        const uint32_t col = i == f.second ? ACCENT : cardinal ? ACCENT : five ? 0x7288A6 : DOT_OFF;
+        line(g, CX + cosf(a) * r0, CY + sinf(a) * r0, CX + cosf(a) * r1, CY + sinf(a) * r1, five ? 4.0f : 2.0f, col);
     }
+    bool fits = draw_single(g, f.date, ACCENT, false, DATE, 1, 100);
     char hm[24];
-    snprintf(hm, sizeof(hm), "%d:%02d", f.hour, f.minute);
-    bool fits = draw_single(g, hm, TEXT, false, DIGITS, 1, 100);
-    fits = draw_single(g, f.date, MUTED, false, DATE, 1, 160) && fits;
+    snprintf(hm, sizeof(hm), "%02d:%02d", f.hour, f.minute);
+    fits = draw_single(g, hm, TEXT, false, DIGITS, 1, 186) && fits;
+    draw_divider(g, 246);
     if (f.card >= 0 && f.show_word) {
-        // In the place of the picture: the word, large, and what it means.
         const Card c = deck_card(f.deck, f.card);
-        const bool lead = c.lead[0] != 0;
-        // Centred where the picture was.
-        if (lead) {
-            fits = draw_single(g, c.lead, MUTED, false, SMALL, 1, 270) && fits;
-        }
-        fits = draw_single(g, c.headword, bright(c.color), true, WORD, 3, lead ? 310 : 300) && fits;
-        fits = draw_single(g, c.gloss, MUTED, false, LOCAL, 2, lead ? 358 : 350) && fits;
+        fits = draw_single(g, c.headword, ACCENT, true, WORD, 3, 306) && fits;
+        fits = draw_single(g, c.gloss, CONTEXT, false, LOCAL, 2, 362) && fits;
         if (f.word_alpha < 0.99f) {
-            // Fading: the word under a veil of the background.
-            g->fillRectAlpha(80, 240, SCREEN - 160, 140, (uint8_t)(255 * (1 - fmaxf(0, f.word_alpha))), BG);
+            g->fillRectAlpha(70, 262, SCREEN - 140, 130, (uint8_t)(255 * (1 - fmaxf(0, f.word_alpha))), BG);
         }
     }
     return fits;
@@ -1563,7 +1867,12 @@ void draw_clock_stage(G *g, const ClockFace &f, float t, float clock)
             // Cleared every frame: a frame drawn at full size must also wipe what
             // the overshooting frame before it left at the four sides.
             const int r = (int)lroundf(fminf(CLOCK_STAGE_MAX, CLOCK_STAGE_R * f.stage_scale));
-            g->fillRect(x, y, size, size, BG);
+            for (int yy = 0; yy < size; yy++) {
+                for (int xx = 0; xx < size; xx += 4) {
+                    const int w = std::min(4, size - xx);
+                    g->fillRect(x + xx, y + yy, w, 1, bg_at(x + xx + w / 2, y + yy));
+                }
+            }
             if (r >= 4) {
                 card_stage(g, f.deck, f.card, CX, CLOCK_STAGE_CY, r, t, clock);
             }
@@ -1572,7 +1881,10 @@ void draw_clock_stage(G *g, const ClockFace &f, float t, float clock)
             s_stage_size = size;
         }
     } else {
-        menu_icon(g, stage_at(CX, CLOCK_STAGE_CY, CLOCK_STAGE_R, 0, 0), ICON_CLOCK, clock);
+        glyph_clock(g, CX, CLOCK_STAGE_CY, 62, ACCENT);
+        s_stage_x = CX - CLOCK_STAGE_MAX - 1;
+        s_stage_y = CLOCK_STAGE_CY - CLOCK_STAGE_MAX - 1;
+        s_stage_size = CLOCK_STAGE_MAX * 2 + 3;
     }
 }
 
@@ -1589,7 +1901,7 @@ bool draw_timer(G *g, const TimerFace &f)
     static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
     static const Font *const HINT[] = {&f_loc_s};
     const uint32_t accent = f.focus ? FOCUS : BREAK;
-    g->fillScreen(BG);
+    draw_bg(g, 160);
     s_ring.count = 0;
     // The time left is the ring, running down anticlockwise from the top.
     g->fillArc(CX, CY, 231, 225, 0, 360, RING_OFF);
@@ -1606,7 +1918,7 @@ bool draw_timer(G *g, const TimerFace &f)
 
 void draw_timer_stage(G *g, const TimerFace &f, float t, float clock)
 {
-    character::Stage st = stage_at(CX, TIMER_STAGE_CY, TIMER_STAGE_R, f.focus ? 0xFDEBE5 : 0xE8F4E2, f.focus ? FOCUS : BREAK);
+    character::Stage st = stage_at(CX, TIMER_STAGE_CY, TIMER_STAGE_R, stage_bg(f.focus ? FOCUS : BREAK), f.focus ? FOCUS : BREAK);
     const character::Anim &a = timer_anim(f.focus, f.running);
     stage_disc(g, st, a.who);
     character::draw(g, st, a, t, clock);
@@ -1618,21 +1930,21 @@ namespace {
 constexpr int MESSAGE_CY = 178, MESSAGE_R = 138;
 }
 
-bool draw_message(G *g, const char *german, const char *local, uint32_t accent)
+bool draw_message(G *g, const char *french, const char *local, uint32_t accent)
 {
-    static const Font *const TITLE[] = {&f_de_xl, &f_de_l};
+    static const Font *const TITLE[] = {&f_fr_xl, &f_fr_l};
     static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
-    g->fillScreen(BG);
+    draw_bg(g, 178);
     draw_ring(g, 1, 0, accent, false);
-    const bool fits = draw_single(g, german, bright(accent), false, TITLE, 2, 352);
-    return draw_single(g, local, MUTED, false, LOCAL, 2, 400) && fits;
+    const bool fits = draw_single(g, french, TEXT, false, TITLE, 2, 352);
+    return draw_single(g, local, CONTEXT, false, LOCAL, 2, 400) && fits;
 }
 
 void draw_celebration_stage(G *g, int variant, float t, float clock)
 {
     uint32_t bg, accent;
     const character::Anim &a = celebration_anim(variant % CELEBRATIONS, bg, accent);
-    character::Stage st = stage_at(CX, MESSAGE_CY, MESSAGE_R, bg, accent);
+    character::Stage st = stage_at(CX, MESSAGE_CY, MESSAGE_R, stage_bg(accent), accent); (void)bg;
     stage_disc(g, st, a.who);
     character::draw(g, st, a, t, clock);
     restore_ring(g);
@@ -1640,23 +1952,27 @@ void draw_celebration_stage(G *g, int variant, float t, float clock)
 
 bool draw_setting_edit(G *g, int index, int count, const char *name, const char *value, const char *hint)
 {
-    static const Font *const HEAD[] = {&f_de_xl, &f_de_l, &f_de_mb};
-    static const Font *const LOCAL[] = {&f_loc_m, &f_loc_s};
+    static const Font *const HEAD[] = {&f_fr_xl, &f_fr_l, &f_fr_mb};
+    static const Font *const LOCAL[] = {&f_loc_l, &f_loc_m};
     static const Font *const LOCAL_S[] = {&f_loc_s};
-    g->fillScreen(BG);
+    draw_bg(g, 188);
     draw_ring(g, count, index, COVER_COLOR, false);
-    bool fits = draw_single(g, name, MUTED, false, LOCAL, 2, 160);
-    fits = draw_single(g, value, DOT_OFF, true, HEAD, 3, 232, bright(COVER_COLOR)) && fits;
-    return draw_single(g, hint, MUTED, false, LOCAL_S, 1, 305) && fits;
+    if (count == 6) {
+        draw_dots(g, count, index, ACCENT, 387);
+    }
+    bool fits = draw_single(g, name, TEXT, false, LOCAL, 2, 86);
+    glyph_clock(g, CX, 168, 40, ACCENT);
+    fits = draw_single(g, value, MUTED, true, HEAD, 3, 272, ACCENT) && fits;
+    return draw_single(g, hint, DOT_OFF, false, LOCAL_S, 1, 340) && fits;
 }
 
 const lgfx::IFont *font(FontId id)
 {
     switch (id) {
-    case FontId::DE_XS: return &f_de_xs.font;
-    case FontId::DE_S: return &f_de_s.font;
-    case FontId::DE_M: return &f_de_m.font;
-    case FontId::DE_MB: return &f_de_mb.font;
+    case FontId::FR_XS: return &f_fr_xs.font;
+    case FontId::FR_S: return &f_fr_s.font;
+    case FontId::FR_M: return &f_fr_m.font;
+    case FontId::FR_MB: return &f_fr_mb.font;
     case FontId::LOC_S: return &f_loc_s.font;
     case FontId::LOC_M: return &f_loc_m.font;
     case FontId::LOC_L: return &f_loc_l.font;

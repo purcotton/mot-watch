@@ -306,7 +306,7 @@ static void bomb()
     shake = 18, flash = 0.6f, flash_col = AMBER, hitstop = 0.06f;
     sound(orbit_sound::BOMB);
     buzz(BUZZ_BOMB, 255);
-    say("KNÖDEL!", CX, CY - 40, AMBER, true);
+    say("MOT!", CX, CY - 40, AMBER, true);
 }
 
 static void jump()
@@ -838,7 +838,7 @@ static void draw_world(G *g, float clock, bool full)
     }
     for (int i = 0; i < texts.n; i++) {
         const Text &tx = texts.items[i];
-        text(g, ui::font(tx.big ? ui::FontId::DE_MB : ui::FontId::DE_S), tx.s, tx.x, tx.y,
+        text(g, ui::font(tx.big ? ui::FontId::FR_MB : ui::FontId::FR_S), tx.s, tx.x, tx.y,
              fade(tx.col, clampf(tx.life / 0.5f, 0, 1)));
     }
 }
@@ -847,7 +847,7 @@ static void draw_hud(G *g, const UiText &tx)
 {
     char buf[24];
     snprintf(buf, sizeof buf, "%06u", (unsigned)score);
-    text(g, ui::font(ui::FontId::DE_M), buf, CX, 46, INK);
+    text(g, ui::font(ui::FontId::FR_M), buf, CX, 46, INK);
     for (int i = 0; i < 3; i++) {
         const float x = CX - 22 + i * 22, y = 74;
         const uint32_t col = i < lives ? CYAN : 0x2A2833u;
@@ -863,11 +863,11 @@ static void draw_hud(G *g, const UiText &tx)
     }
     if (mult > 1) {
         snprintf(buf, sizeof buf, "x%d", mult);
-        text(g, ui::font(ui::FontId::DE_M), buf, CX, 396, AMBER);
+        text(g, ui::font(ui::FontId::FR_M), buf, CX, 396, AMBER);
         progress_ring(g, CX, 396, 21, combo_t / COMBO_S, fade(AMBER, 0.8f));
     }
     if (is_paused) {
-        text(g, ui::font(ui::FontId::DE_MB), "PAUSE", CX, CY - 8, INK);
+        text(g, ui::font(ui::FontId::FR_MB), "PAUSE", CX, CY - 8, INK);
         text(g, ui::font(ui::FontId::LOC_S), tx.game_paused, CX, CY + 34, MUTED);
     }
 }
@@ -886,8 +886,8 @@ static void draw_flash(G *g)
 static void draw_title(G *g, float clock, const UiText &tx)
 {
     g->fillCircle((int)CX, (int)CY, 150, fade(0x161226u, 0.8f));
-    text(g, ui::font(ui::FontId::DE_MB), "KNÖDEL", CX, CY - 56, CYAN, 1.6f);
-    text(g, ui::font(ui::FontId::DE_MB), "ORBIT", CX, CY - 6, HOT, 1.6f);
+    text(g, ui::font(ui::FontId::FR_MB), "MOT", CX, CY - 56, CYAN, 1.6f);
+    text(g, ui::font(ui::FontId::FR_MB), "ORBIT", CX, CY - 6, HOT, 1.6f);
     text(g, ui::font(ui::FontId::LOC_S), tx.game_start, CX, CY + 50, fade(INK, 0.6f + 0.4f * sinf(clock * 4)));
     text(g, ui::font(ui::FontId::LOC_S), marble ? tx.game_marble : tx.game_wheel, CX, CY + 80, CYAN);
     if (best_score > 0) {
@@ -902,7 +902,7 @@ static void draw_title(G *g, float clock, const UiText &tx)
 static void draw_over(G *g, float clock, const UiText &tx)
 {
     char buf[64];
-    text(g, ui::font(ui::FontId::DE_MB), "SCHLUSS!", CX, CY - 76, HOT, 1.3f);
+    text(g, ui::font(ui::FontId::FR_MB), "FIN !", CX, CY - 76, HOT, 1.3f);
     snprintf(buf, sizeof buf, "%u", (unsigned)score);
     text(g, ui::font(ui::FontId::CLOCK), buf, CX, CY - 12, INK);
     snprintf(buf, sizeof buf, tx.game_stats, kills, grazes, (int)t);

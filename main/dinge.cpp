@@ -357,7 +357,7 @@ void o_praxis(const Ctx &x)
     p.rect(78, 80, 44, 34, 2, 0xBFE3F2);
     p.ell(120, 130, 3, 3, 0xF2C14E);
     p.rect(132, 76, 38, 20, 2, 0xE4C27A, 0xB08A3E, 1.4f);
-    x.text(p, "Praxis", 151, 86, 5.5f, 0x5B4214);
+    x.text(p, "Santé", 151, 86, 5.5f, 0x5B4214);
     const float u = loop(x.c, 3);
     x.sheen(76.7f, 95.3f, 132 + u * 40, -10.0f / 24, 6, 0.7f * window(u, 0, 1, 0.2f), [](float, float &lo, float &hi) {
         lo = 132.7f;
@@ -576,7 +576,7 @@ void o_weg(const Ctx &x)
     const Pen sign = p.turn(sinf(x.c * 1.5f) * 1.5f, 143, 106);
     sign.fill(poly({108, 96, 168, 96, 178, 106, 168, 116, 108, 116}), WHITE, 0xC9CED6, 1.4f);
     sign.fill(poly({168, 96, 178, 106, 168, 116}), 0xE5484D);
-    x.text(sign, "Hütte", 112, 110, 9, 0x2B2230, lgfx::baseline_left);
+    x.text(sign, "refuge", 112, 110, 9, 0x2B2230, lgfx::baseline_left);
     x.text(sign, "1 h", 164, 110, 9, 0x2B2230, lgfx::baseline_right);
     Path stone;
     stone.to(30, 152).quad(36, 140, 50, 142, 4).quad(58, 136, 64, 146, 4).quad(70, 154, 60, 160, 4).to(34, 160).quad(26, 158, 30, 152, 3);
@@ -793,7 +793,7 @@ void o_huette(const Ctx &x)
         }
     }
     p.rect(84, 76, 32, 11, 2.5f, 0xF3D2A6, 0x8A5A3B, 1.2f);
-    x.text(p, "Hütte", 100, 81.5f, 7.5f, 0x6E4528);
+    x.text(p, "refuge", 100, 81.5f, 7.5f, 0x6E4528);
 }
 
 // A cable car going up, Knödel in the cabin.

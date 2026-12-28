@@ -1,4 +1,8 @@
-// Apps for a round watch: a main menu, German vocabulary cards, settings.
+// Apps for a round watch: a main menu, French vocabulary cards, settings.
+// French fork: an offline word machine. The main menu keeps only Clock,
+// Learn, Review and Settings; the sentence book, voice notes, focus timer
+// and game of the upstream watch have no entry point here, and nothing
+// goes online (no notes sync, no USB command service, no recording).
 //
 //   previous, next : the item before or after
 //   select         : open / next face of a card / change a setting
@@ -8,7 +12,7 @@
 //   On the M5Stack StopWatch: KEY A or a swipe right is previous, KEY B or a
 //   swipe left next, a tap selects, holding KEY A goes back.
 //
-//   main menu > Learn German > deck > cards (face 1: Knödel acts out the word,
+//   main menu > Learn French > deck > cards (face 1: Knödel acts out the word,
 //   face 2: grammar line, example and translation, face 3: tip)
 //   main menu > Practice: The character acts a word out, the meaning
 //   follows as a hint, any key shows the answer; then next: knew it,
@@ -29,6 +33,7 @@
 #include <freertos/task.h>
 #include <nvs.h>
 #include <esp_random.h>
+#include <esp_system.h>
 #include <nvs_flash.h>
 
 #include <string>
@@ -50,6 +55,7 @@
 #include "orbit.h"
 #include "sentences.h"
 #include "usb_commands.h"
+#include "net.h"
 #if CONFIG_KNOEDEL_MIC_TEST
 #include "mic_test.h"
 #endif
@@ -70,22 +76,23 @@ static constexpr uint8_t BRIGHTNESSES[] = {60, 120, 200, 255};
 static constexpr uint8_t BRIGHTNESS_DEFAULT = 1;  // shown as 2 / 4
 static constexpr uint8_t BRIGHTNESS_IDLE = 40;
 static constexpr uint32_t IDLE_DIM_MS = 60 * 1000;
-static constexpr uint32_t IDLE_OFF_MS = 5 * 60 * 1000;  // on battery; on USB power the watch stays on
+static constexpr uint32_t IDLE_OFF_MS = 120000;  // 2 minutes on battery (a school week per charge); on USB power the watch stays on
 static constexpr uint32_t SAVE_AFTER_MS = 2000;
 static constexpr uint32_t FRAME_MS = 33;
 static constexpr int FLIP_STEPS = 5;
 
 enum Screen : uint8_t { HOME, DECKS, CARDS, SETTINGS, PRACTICE, CLOCK, TIMER, NOTES, SENTENCES };
-enum HomeItem { ITEM_CLOCK, ITEM_LEARN, ITEM_PRACTICE, ITEM_SENTENCES, ITEM_NOTES, ITEM_TIMER, ITEM_GAME, ITEM_SETTINGS, HOME_ITEMS };
-enum Setting { SET_LANGUAGE, SET_TIME, SET_VOLUME, SET_BRIGHTNESS, SET_NOTES, SET_POWER_OFF, SETTING_COUNT };
+enum HomeItem { ITEM_CLOCK, ITEM_LEARN, ITEM_PRACTICE, ITEM_SETTINGS, HOME_ITEMS };
+enum Setting { SET_LANGUAGE, SET_TIME, SET_VOLUME, SET_BRIGHTNESS, SET_WIFI, SET_POWER_OFF, SETTING_COUNT };
 
 // Everything the watch remembers across power cycles.
 struct State {
     uint8_t screen = HOME, language = 0, volume = 3, brightness = BRIGHTNESS_DEFAULT;
-    uint8_t home_item = ITEM_LEARN, deck = 0, card = 0, setting = 0;  // a new watch opens on "Learn German"
+    uint8_t home_item = ITEM_LEARN, deck = 0, card = 0, setting = 0, wifi = 1;  // wifi: manual NTP sync allowed  // a new watch opens on "Learn French"
 };
 static State st;
 static bool st_dirty = false;
+static bool wifi_synced = false;  // last manual NTP sync this boot succeeded
 
 // The screens are drawn for a ui::SCREEN pixel wide circle, into fb. A board's
 // screen may be a few pixels smaller or larger: fb is centred on it, at (ox, oy).
@@ -251,9 +258,12 @@ static void clamp_state()
     st.language = two_languages ? st.language & 1 : 0;
     st.volume = st.volume < sizeof(VOLUMES) ? st.volume : 3;
     st.brightness = st.brightness < sizeof(BRIGHTNESSES) ? st.brightness : BRIGHTNESS_DEFAULT;
-    // A practice session and the timer are not resumed; the clock is.
-    st.screen = st.screen <= SETTINGS || st.screen == CLOCK ? st.screen : (uint8_t)HOME;
-    st.home_item %= HOME_ITEMS;
+    // V10: every boot lands on the main menu with "Learn" selected, never
+    // back on the page or menu item the watch was switched off on (V9
+    // forced HOME but the persisted home_item still landed on Settings).
+    // Progress, clock and settings are kept; only the landing spot changes.
+    st.screen = HOME;
+    st.home_item = ITEM_LEARN;
     st.setting %= SETTING_COUNT;
 }
 
@@ -399,9 +409,8 @@ static void render_stage()
     uint32_t now = millis();
     float t = fmodf((now - face_shown_ms) / 1000.0f, character::LOOP_SECONDS), clock = now / 1000.0f;
     if (st.screen == HOME) {
-        static const ui::MenuIcon ICONS[HOME_ITEMS] = {ui::ICON_CLOCK, ui::ICON_KNOEDEL, ui::ICON_BREZEL, ui::ICON_SENTENCES,
-                                                       ui::ICON_NOTES, ui::ICON_TIMER, ui::ICON_GAME, ui::ICON_GEAR};
-        ui::draw_menu_stage(&fb, ICONS[st.home_item], t, clock);
+        static const ui::MenuIcon ICONS[HOME_ITEMS] = {ui::ICON_CLOCK, ui::ICON_KNOEDEL, ui::ICON_BREZEL, ui::ICON_GEAR};
+        ui::draw_menu_stage(&fb, ICONS[st.home_item], t, clock, st.home_item, HOME_ITEMS);
     } else if (st.screen == CLOCK) {
         std::string date;
         ui::draw_clock_stage(&fb, clock_face(date), t, clock);
@@ -428,6 +437,7 @@ static void render_setting()
 {
     const UiText &tx = ui_text(deck_locale());
     std::string value;
+    float frac = -1.0f;  // Azur arc for numeric settings
     const char *name = "", *hint = tx.tap_change;
     switch (st.setting) {
     case SET_LANGUAGE:
@@ -458,26 +468,31 @@ static void render_setting()
     }
     case SET_VOLUME:
         name = tx.volume;
-        value = st.volume == 0 ? tx.off : std::to_string(st.volume) + " / " + std::to_string(sizeof(VOLUMES) - 1);
+        frac = (float)st.volume / (sizeof(VOLUMES) - 1);
+        value = std::to_string(st.volume * 100 / (int)(sizeof(VOLUMES) - 1)) + "%";
         break;
     case SET_BRIGHTNESS:
         name = tx.brightness;
-        value = std::to_string(st.brightness + 1) + " / " + std::to_string(sizeof(BRIGHTNESSES));
+        frac = (float)(st.brightness + 1) / sizeof(BRIGHTNESSES);
+        value = std::to_string((st.brightness + 1) * 100 / (int)sizeof(BRIGHTNESSES)) + "%";
         break;
-    case SET_NOTES:
-        name = tx.sending_setting;
-        value = notes_sync::saving() ? tx.sending_saving : tx.sending_at_once;
+    case SET_WIFI:
+        name = "联网";
+        value = !st.wifi ? tx.offline : wifi_synced ? tx.online : tx.waiting_wifi;
         break;
     default:
         name = tx.power_off;
-        hint = tx.tap_off;
+        // V7: on USB the PMIC cannot cut power (VBUS present), so say so
+        // instead of black-flashing. Glyphs limited to the current pack
+        // font (no 拔), hence this wording.
+        hint = board::on_usb() ? "线在时关不了机" : tx.tap_off;
         break;
     }
-    ui::draw_setting(&fb, st.setting, SETTING_COUNT, name, st.setting == SET_POWER_OFF ? nullptr : value.c_str(), hint);
+    ui::draw_setting(&fb, st.setting, SETTING_COUNT, name, st.setting == SET_POWER_OFF ? nullptr : value.c_str(), hint, frac);
 }
 
-// The sentence book: the meaning in the learner's language (or the other one
-// when only that was given), the German, the pattern. The sentences come in an
+// The sentence book (no menu entry in the French fork; kept code): the
+// meaning in the learner's language, the French, the pattern. The sentences come in an
 // order shuffled anew each time the book is opened, and after the last one.
 static int sentence_pos = 0, sentence_scroll = 0;
 static std::vector<int> sentence_order;
@@ -507,7 +522,7 @@ static void render_sentence()
     const sentences::Sentence &s = list[sentence_order[sentence_pos]];
     const bool zh = strncmp(deck_locale(), "zh", 2) == 0;
     const std::string &meaning = zh ? (s.zh.empty() ? s.en : s.zh) : (s.en.empty() ? s.zh : s.en);
-    notes_ui::draw_sentence(&fb, {meaning.c_str(), s.de.c_str(), s.pattern.c_str(), s.topic.c_str()}, face, sentence_pos,
+    notes_ui::draw_sentence(&fb, {meaning.c_str(), s.fr.c_str(), s.pattern.c_str(), s.topic.c_str()}, face, sentence_pos,
                             (int)list.size(), sentence_scroll);
 }
 
@@ -516,14 +531,8 @@ static void render()
     const UiText &tx = ui_text(deck_locale());
     switch (st.screen) {
     case HOME: {
-        const char *const TITLES[HOME_ITEMS] = {tx.clock, tx.learn, tx.practice, tx.sentences, tx.notes, tx.timer,
-                                                tx.game, tx.settings};
-        char sub[40] = "";
-        const int done = st.home_item == ITEM_NOTES ? notes_page::done_today() : 0;
-        if (done > 0) {  // what was done today, under Notes
-            snprintf(sub, sizeof sub, tx.done_today, done);
-        }
-        ui::draw_menu(&fb, st.home_item, HOME_ITEMS, TITLES[st.home_item], sub);
+        const char *const TITLES[HOME_ITEMS] = {tx.clock, tx.learn, tx.practice, tx.settings};
+        ui::draw_menu(&fb, st.home_item, HOME_ITEMS, TITLES[st.home_item], "V10", true);
         break;
     }
     case CLOCK: {
@@ -534,7 +543,7 @@ static void render()
     case TIMER:
         if (tm.alert) {
             // The phase that just ended is still set: focus over means a break.
-            ui::draw_message(&fb, tm.focus ? "Pause!" : "Weiter!", tm.focus ? tx.break_now : tx.back_to_work,
+            ui::draw_message(&fb, tm.focus ? "Pause!" : "On continue!", tm.focus ? tx.break_now : tx.back_to_work,
                              tm.focus ? 0x3E8E2Fu : 0xE5484Du);
         } else {
             ui::draw_timer(&fb, timer_face());
@@ -576,7 +585,7 @@ static void render()
     }
 }
 
-// Reads aloud what a card face shows: every German line that has a clip.
+// Reads aloud what a card face shows: every French line that has a clip.
 static void speak()
 {
     if (st.screen != CARDS) {
@@ -608,7 +617,7 @@ static void show()
     fb.pushSprite(ox, oy);
     speak();
     st_dirty = true;
-    notes_sync::page_open(st.screen == NOTES);  // the notes are wanted now: no waiting for a batch
+    // French fork: notes never go online, so nothing is woken up here.
 }
 
 // Draws the frame buffer squeezed horizontally, as a card seen edge-on.
@@ -719,8 +728,8 @@ static void practice_answer(bool knew)
     pr.pos++;
     pr.streak = knew ? pr.streak + 1 : 0;
     if (knew && pr.streak % CHEER_EVERY == 0) {
-        // Praise in German, a celebration chosen at random, a little tune.
-        static const char *const WORDS[] = {"Super!", "Toll!", "Klasse!", "Spitze!", "Wahnsinn!", "Prima!"};
+        // Praise in French, a celebration chosen at random, a little tune.
+        static const char *const WORDS[] = {"Bravo!", "Super!", "Génial!", "Excellent!", "Parfait!"};
         static int last_variant = -1;
         int v = (int)(esp_random() % ui::CELEBRATIONS);
         v = v == last_variant ? (v + 1) % ui::CELEBRATIONS : v;
@@ -945,6 +954,13 @@ static void step(int dir)
 
 static void power_off()
 {
+    if (board::on_usb()) {
+        // V7: AXP2101 shutdown cannot remove VBUS power; the old path
+        // blacked the screen then woke it again (a black flash, no off).
+        // Stay on and redraw so the hint shows the USB wording.
+        show();
+        return;
+    }
     save_state();
     audio_stop();
     board::display().fillScreen(TFT_BLACK);
@@ -975,8 +991,17 @@ static void change_setting()
         st.brightness = wrap(st.brightness + 1, sizeof(BRIGHTNESSES));
         board::display().setBrightness(BRIGHTNESSES[st.brightness]);
         break;
-    case SET_NOTES:
-        notes_sync::set_saving(!notes_sync::saving());
+    case SET_WIFI:
+        st.wifi ^= 1;
+        wifi_synced = false;
+        if (st.wifi) {
+            // Manual sync only: connect, set clock, disconnect at once.
+            // No saved network (school) = a few seconds' try, then off.
+            show();
+            wifi_synced = net::connect(8000) && net::sync_time(6000);
+            net::disconnect();
+            ESP_LOGW(TAG, "V10 wifi sync %s", wifi_synced ? "ok" : "failed");
+        }
         break;
     case SET_TIME:
         edit_time_next();
@@ -1000,24 +1025,7 @@ static void tap()
             practice_start();
             break;
         }
-        if (st.home_item == ITEM_NOTES) {
-            st.screen = NOTES;
-            notes_page::reload();
-            show();
-            break;
-        }
-        if (st.home_item == ITEM_SENTENCES) {
-            st.screen = SENTENCES;
-            shuffle_sentences((int)sentences::all().size());
-            show();
-            break;
-        }
-        if (st.home_item == ITEM_GAME) {  // the game runs on its own until the left key is held
-            orbit::run(&fb, ox, oy);
-            show();
-            break;
-        }
-        st.screen = st.home_item == ITEM_CLOCK ? CLOCK : st.home_item == ITEM_LEARN ? DECKS : st.home_item == ITEM_TIMER ? TIMER : SETTINGS;
+        st.screen = st.home_item == ITEM_CLOCK ? CLOCK : st.home_item == ITEM_LEARN ? DECKS : SETTINGS;
         if (st.screen == CLOCK) {
             pick_word(false);
         }
@@ -1089,14 +1097,14 @@ static void back()
 // a file or was built for another firmware.
 static bool load_content()
 {
-    static const char *const FONTS[] = {"font_de_xl.vlw", "font_de_l.vlw", "font_de_m.vlw", "font_de_mb.vlw",
-                                        "font_de_s.vlw", "font_de_xs.vlw", "font_clock.vlw"};
+    static const char *const FONTS[] = {"font_fr_xl.vlw", "font_fr_l.vlw", "font_fr_m.vlw", "font_fr_mb.vlw",
+                                        "font_fr_s.vlw", "font_fr_xs.vlw", "font_clock.vlw"};
     static const char *const SLOTS[2][4] = {{"decks_loc0.bin", "font_loc0_m.vlw", "font_loc0_s.vlw", "font_loc0_l.vlw"},
                                             {"decks_loc1.bin", "font_loc1_m.vlw", "font_loc1_s.vlw", "font_loc1_l.vlw"}};
-    ContentFile de[7];
+    ContentFile fr[7];
     for (int i = 0; i < 7; i++) {
-        de[i] = content_file(FONTS[i]);
-        if (de[i].data == nullptr) {
+        fr[i] = content_file(FONTS[i]);
+        if (fr[i].data == nullptr) {
             return false;
         }
     }
@@ -1117,8 +1125,8 @@ static bool load_content()
         return false;
     }
     two_languages = first != deck_locale();
-    ui::init({de[0].data, de[1].data, de[2].data, de[3].data, de[4].data, de[5].data, de[6].data});
-    notes_ui::init(content_file("font_notes.vlw").data);  // packs before the notes have none
+    ui::init({fr[0].data, fr[1].data, fr[2].data, fr[3].data, fr[4].data, fr[5].data, fr[6].data});
+    notes_ui::init(content_file("font_notes.vlw").data);  // French packs carry no notes font: nullptr is fine
     audio_init(audio.data);
     return true;
 }
@@ -1151,13 +1159,17 @@ static void no_content_screen(bool wrong_version)
 
 extern "C" void app_main(void)
 {
+    ESP_LOGW(TAG, "V10 boot, reset reason %d", (int)esp_reset_reason());
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
         nvs_flash_init();
     }
     board::begin();
-    memos::begin();
+    memos::begin();  // mounts the notes partition; nothing is recorded or sent
+    // V4: USB commands restored for Wi-Fi provisioning only in practice
+    // (wifi add/list/remove/scan, net test). notes_sync stays off, so no
+    // voice notes are recorded or sent and no OpenAI key is used.
     usb_commands::start();
     load_state();
 
@@ -1198,12 +1210,8 @@ extern "C" void app_main(void)
              two_languages ? " (two in the pack)" : "");
     show();
     st_dirty = false;
-    // While the first screen is up: the microphone is ready before the right key is first held.
-    if (board::has_mic()) {
-        board::mic_warm_up();
-        board::set_volume(VOLUMES[st.volume]);
-    }
-    notes_sync::start();  // memos left from before go online in the background
+    // French fork: no microphone warm-up and no notes_sync::start():
+    // the watch stays offline and the battery is for words.
     ESP_LOGI(TAG, "internal RAM: %u KB free, largest block %u KB", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
 
@@ -1242,13 +1250,11 @@ extern "C" void app_main(void)
         case board::Event::TALK:
 #if CONFIG_KNOEDEL_MIC_TEST
             mic_test::run();
-#else
-            notes_flow::talk(&fb, push_fb);
-            if (st.screen == NOTES) {
-                notes_page::reload();
-            }
-#endif
             show();
+#else
+            // French fork: holding the key records nothing (voice notes are off).
+            input = false;
+#endif
             break;
         default:
             input = board::touched();
@@ -1273,7 +1279,9 @@ extern "C" void app_main(void)
             input = true;
         }
         // Face down, the screen goes dark; on the timer this also starts it.
-        if (motion::face_down() != lying_face_down) {
+        // V3 diagnostic: face-down darkening disabled (IMU axis unverified
+        // on Waveshare; first real device looped bright/black).
+        if (false && motion::face_down() != lying_face_down) {
             lying_face_down = !lying_face_down;
             if (lying_face_down && st.screen == TIMER && !tm.running && !tm.alert) {
                 timer_start();
@@ -1308,7 +1316,7 @@ extern "C" void app_main(void)
                 ESP_LOGI(TAG, "idle for %u minutes: switching off", (unsigned)(IDLE_OFF_MS / 60000));
                 power_off();
             }
-            last_input_ms = millis();  // on USB power: look again in five minutes
+            last_input_ms = millis();  // on USB power: look again in two minutes
         }
         // Written a moment after the last change, so that paging through cards costs one write.
         if (st_dirty && millis() - last_input_ms > SAVE_AFTER_MS) {
@@ -1397,7 +1405,9 @@ extern "C" void app_main(void)
             push_ms += millis() - t1;
             frames++;
         }
-        if (millis() - fps_ms >= 5000) {
+        if (millis() - fps_ms >= 1000) {
+            ESP_LOGW(TAG, "V10 alive %lu ms screen %d heap %u", (unsigned long)millis(), st.screen,
+                     (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (animated() && frames > 0) {
                 ESP_LOGI(TAG, "screen %d deck %d card %d: %.1f fps (draw %lu ms, push %lu ms per frame)", st.screen,
                          st.deck, st.card, frames * 1000.0f / (millis() - fps_ms), (unsigned long)(render_ms / frames),

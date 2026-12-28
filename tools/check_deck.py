@@ -1,9 +1,9 @@
 """Check a deck before handoff. Run by content authors and by the firmware importer.
 
   pip install jsonschema
-  python3 tools/check_deck.py content/gefuehle                   # author check
-  python3 tools/check_deck.py content/gefuehle --require-audio   # importer check
-  python3 tools/check_deck.py content/gefuehle --strict          # budgets become errors
+  python3 tools/check_deck.py content/lecon11-famille            # author check
+  python3 tools/check_deck.py content/lecon11-famille --require-audio   # importer check
+  python3 tools/check_deck.py content/lecon11-famille --strict          # budgets become errors
 
 Errors (exit code 1): schema, duplicate ids, missing locales, unknown character,
 audio missing or out of date (with --require-audio, or whenever audio/ exists).
@@ -16,10 +16,10 @@ from jsonschema import Draft202012Validator
 from deckfmt import ROOT, strip, load_json, spoken_lines, load_registry, missing_ids, card_character
 
 BUDGET = {
-    "headword": 12, "headword_noun": 16, "lead": 16, "pattern": 18, "example.de": 85,
+    "headword": 12, "headword_noun": 16, "lead": 16, "pattern": 18, "example.fr": 85,
     "gloss": {"zh-Hans": 8, "en": 20},
     "translation": {"zh-Hans": 24, "en": 60},
-    "tip": {"zh-Hans": 36, "en": 70},
+    "tip": {"zh-Hans": 40, "en": 70},  # French collocation hints run longer
 }
 DEFAULT = {"gloss": 20, "translation": 60, "tip": 70}
 TEMPORARY = {"edge"}  # audio providers for trying cards out only
@@ -65,18 +65,38 @@ def main():
             budget("lead", c["lead"], BUDGET["lead"])
         if c.get("pattern"):
             budget("pattern", c["pattern"]["text"], BUDGET["pattern"])
-        budget("example.de", c["example"]["de"], BUDGET["example.de"])
+        budget("example.fr", c["example"]["fr"], BUDGET["example.fr"])
         if c.get("pattern"):
-            # the collocation on the card must be visible in the example sentence (da-compounds count)
-            ex = set(re.findall(r"[a-zäöüß]+", strip(c["example"]["de"]).lower()))
-            words = [w for w in c["pattern"]["text"].lower().split() if w not in ("sich", "jemandem", "mir", "dir")]
-            unseen = [w for w in words if not ({w, "da" + w, "dar" + w} & ex)]
+            # the collocation must be visible in the example; conjugated forms
+            # (present persons, adjective gender forms, noun plural) count too
+            ex = set(re.findall(r"[a-zàâçêëîïôùûÿæœ]+", strip(c["example"]["fr"]).lower()))
+            forms = {strip(c["headword"]).lower()}
+            forms |= {v.lower() for v in (c.get("verb") or {}).get("present", {}).values()}
+            forms |= {v.lower() for v in (c.get("adjective") or {}).values() if v}
+            if (c.get("noun") or {}).get("plural"):
+                forms.add(c["noun"]["plural"].lower())
+            words = [w for w in re.findall(r"[a-zàâçêëîïôùûÿæœ]+", c["pattern"]["text"].lower())
+                     if w not in ("se", "me", "te")]
+            unseen = [w for w in words if w not in ex and not (w == strip(c["headword"]).lower() and forms & ex)]
             if unseen:
                 warnings.append(f"{cid}: pattern '{c['pattern']['text']}' is not visible in the example (missing: {', '.join(unseen)})")
         if c["pos"] == "verb" and not c.get("verb"):
             errors.append(f"{cid}: pos is verb but 'verb' forms are missing")
         if c["pos"] == "noun" and not c.get("noun"):
             errors.append(f"{cid}: pos is noun but 'noun' (article) is missing")
+        if c["pos"] == "adjective" and not (c.get("adjective") or {}).get("fem"):
+            errors.append(f"{cid}: pos is adjective but the feminine form is missing")
+        if c.get("noun"):
+            n = c["noun"]
+            if n["article"] in ("le", "un") and n["gender"] != "m":
+                errors.append(f"{cid}: {n['article']} but gender is not m")
+            if n["article"] in ("la", "une") and n["gender"] != "f":
+                errors.append(f"{cid}: {n['article']} but gender is not f")
+        if c.get("verb"):
+            v = c["verb"]
+            persons = {"il"} if v.get("impersonal") else {"je", "tu", "il", "nous", "vous", "ils"}
+            if set(v.get("present", {})) != persons:
+                errors.append(f"{cid}: present persons {sorted(v.get('present', {}))}")
 
         for loc in deck["locales"]:
             for field, src in (("gloss", c["gloss"]), ("translation", c["example"]["translations"]), ("tip", c.get("tip"))):

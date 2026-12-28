@@ -27,10 +27,10 @@ static bool from_json(const cJSON *o, Sentence &s)
     s.id = field(o, "id");
     s.zh = field(o, "zh");
     s.en = field(o, "en");
-    s.de = field(o, "de");
+    s.fr = field(o, "fr");
     s.pattern = field(o, "pattern");
     s.topic = field(o, "topic");
-    return !s.de.empty() && (!s.zh.empty() || !s.en.empty());
+    return !s.fr.empty() && (!s.zh.empty() || !s.en.empty());
 }
 
 static cJSON *object(const Sentence &s)
@@ -39,7 +39,7 @@ static cJSON *object(const Sentence &s)
     cJSON_AddStringToObject(o, "id", s.id.c_str());
     cJSON_AddStringToObject(o, "zh", s.zh.c_str());
     cJSON_AddStringToObject(o, "en", s.en.c_str());
-    cJSON_AddStringToObject(o, "de", s.de.c_str());
+    cJSON_AddStringToObject(o, "fr", s.fr.c_str());
     cJSON_AddStringToObject(o, "pattern", s.pattern.c_str());
     cJSON_AddStringToObject(o, "topic", s.topic.c_str());
     return o;

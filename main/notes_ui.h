@@ -103,10 +103,10 @@ void draw_message(lgfx::LovyanGFX *g, Message m, float t);
 
 // ---- the sentence book (sentences.h) ------------------------------------------------------
 
-// One sentence, face 0 (the meaning), 1 (the German) or 2 (the pattern and
+// One sentence, face 0 (the meaning), 1 (the French) or 2 (the pattern and
 // topic); `index` of `count`.
 struct Sentence {
-    const char *meaning, *german, *pattern, *topic;
+    const char *meaning, *french, *pattern, *topic;
 };
 // A text too long for the screen starts at its top and scrolls: `scroll` is how
 // far, in pixels, and is kept within the text.

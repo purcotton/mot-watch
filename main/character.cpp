@@ -123,14 +123,14 @@ void draw(G *g, const Stage &st, const Anim &anim, float t, float clock)
     g->setClipRect(x0, y0, size, size);
     IMPLS[anim.who]->draw(g, st, anim, t, clock);
     if (IMPLS[anim.who]->clip) {
-        // Inside the square, what lies beyond the disc goes back to the screen's black.
+        // Inside the square, what lies beyond the disc goes back to the background.
         const float r = st.r + 0.5f;
         for (int y = y0; y < y0 + size; y++) {
             const float dy = y + 0.5f - st.cy;
             const int hw = fabsf(dy) < r ? (int)floorf(sqrtf(r * r - dy * dy)) : -1;
             const int left = hw < 0 ? x0 + size : st.cx - hw, right = hw < 0 ? x0 : st.cx + hw + 1;
-            g->fillRect(x0, y, left - x0, 1, 0x000000u);
-            g->fillRect(right, y, x0 + size - right, 1, 0x000000u);
+            g->fillRect(x0, y, left - x0, 1, 0x050A14u);  // Azur background edge
+            g->fillRect(right, y, x0 + size - right, 1, 0x050A14u);
         }
     }
     g->clearClipRect();

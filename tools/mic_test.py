@@ -31,11 +31,11 @@ TRANSCRIBE_MODEL = "gpt-4o-mini-transcribe"
 TIDY_MODEL = "gpt-5-mini"
 # Describes the mix, so that the model writes each part as it was spoken. An example sentence
 # here was given back as the transcript when the start of a memo was unclear: never use one.
-TRANSCRIBE_PROMPT = "A voice memo. The speaker mixes Chinese, German and English, often within one sentence; write each word in the language it is spoken in."
+TRANSCRIBE_PROMPT = "A voice memo. The speaker mixes Chinese, French and English, often within one sentence; write each word in the language it is spoken in."
 
 # Tried on real memos (see main/openai.cpp): the same rules as the watch; days are counted here.
 TIDY_INSTRUCTIONS = (
-    "You turn a short voice memo into a note for a small watch screen. The memo may mix Chinese, German "
+    "You turn a short voice memo into a note for a small watch screen. The memo may mix Chinese, French "
     "and English, even within one sentence. Copy the speaker's words exactly as spoken, each in its own "
     "language: never translate a single word (Milch stays Milch), never rephrase, never add a word. "
     "kind is 'todo' when the memo asks for things to do, else 'idea'. For a todo: items holds exactly one "

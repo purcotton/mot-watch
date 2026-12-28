@@ -109,7 +109,7 @@ static std::string fit(G *g, const lgfx::IFont *f, std::string s, int max)
 }
 
 // Lines of at most `max` pixels: Chinese breaks between any two characters,
-// German and English between words. More than `lines` lines: the last ends in "…".
+// French and English between words. More than `lines` lines: the last ends in "…".
 static std::vector<std::string> wrap(G *g, const lgfx::IFont *f, const std::string &s, int max, int lines)
 {
     std::vector<std::string> tokens;
@@ -309,7 +309,7 @@ static void pager(G *g, int index, int count)
 {
     char buf[32];
     snprintf(buf, sizeof buf, "%d / %d", index + 1, count);
-    const lgfx::IFont *f = ui::font(ui::FontId::DE_S);
+    const lgfx::IFont *f = ui::font(ui::FontId::FR_S);
     const int w = width(g, f, buf);
     text(g, f, buf, CX, PAGER_Y, middle_center, DIM);
     const uint32_t prev = index > 0 ? 0xC9C5BCu : LINE, nxt = index < count - 1 ? 0xC9C5BCu : LINE;
@@ -805,19 +805,19 @@ void draw_sentence(G *g, const Sentence &s, int face, int index, int count, int 
     g->fillScreen(BLACK);
     static constexpr int WIDTH = 340, MID = CY - 6, AREA_TOP = 94;
     const int area_bottom = face < 2 ? 372 : 404;  // above the hint, or the pager
-    const char *label = face == 0 ? tx->sentences : face == 1 ? tx->german : tx->pattern;
+    const char *label = face == 0 ? tx->sentences : face == 1 ? tx->french : tx->pattern;
     text(g, loc_s(), label, CX, 66, middle_center, face == 2 ? AMBER : DIM);
 
     std::vector<Line> lines;
     if (face == 0) {
         add_lines(lines, g, nf(), s.meaning, WIDTH, 38, INK);
     } else if (face == 1) {
-        // German in the cards' typeface; a long sentence in the smaller one.
-        const lgfx::IFont *de = ui::font(ui::FontId::DE_M);
-        if (wrap(g, de, s.german, WIDTH, 6).size() > 5) {
-            add_lines(lines, g, nf(), s.german, WIDTH, 34, INK);
+        // French in the cards' typeface; a long sentence in the smaller one.
+        const lgfx::IFont *fr = ui::font(ui::FontId::FR_M);
+        if (wrap(g, fr, s.french, WIDTH, 6).size() > 5) {
+            add_lines(lines, g, nf(), s.french, WIDTH, 34, INK);
         } else {
-            add_lines(lines, g, de, s.german, WIDTH, 40, INK);
+            add_lines(lines, g, fr, s.french, WIDTH, 40, INK);
         }
     } else {
         add_lines(lines, g, nf(), s.pattern[0] ? s.pattern : "–", WIDTH, 36, AMBER);
@@ -828,7 +828,7 @@ void draw_sentence(G *g, const Sentence &s, int face, int index, int count, int 
     }
     column(g, lines, AREA_TOP, area_bottom, MID, scroll);
     if (face < 2) {
-        text(g, loc_s(), face == 0 ? tx->tap_german : tx->tap_pattern, CX, 396, middle_center, FAINT);
+        text(g, loc_s(), face == 0 ? tx->tap_french : tx->tap_pattern, CX, 396, middle_center, FAINT);
     }
     if (count > 1) {
         pager(g, index, count);
@@ -870,7 +870,7 @@ void draw_cheer(G *g, float t, float clock)
     const float feet = 500 - 150 * up + 180 * (t > CHEER_SECONDS - 0.4f ? down : 0);
     dim(g, 0.55f * gfxu::clampf(t / 0.3f) * (1 - down));
     ui::draw_buddy(g, CX, feet, 118, scenery::LAUGH, clock);
-    text(g, ui::font(ui::FontId::DE_MB), "Super!", CX, (int)feet - 150, middle_center, AMBER);
+    text(g, ui::font(ui::FontId::FR_MB), "Bravo!", CX, (int)feet - 150, middle_center, AMBER);
 }
 
 }  // namespace notes_ui

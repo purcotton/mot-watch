@@ -1,3 +1,22 @@
+# Deck format fr-1 (French fork)
+
+This fork teaches French instead of German. The machine-readable structure is
+`deck.schema.json` (format `fr-1`): `title.fr`, `example.fr`; nouns carry
+`article` (le/la/l'/les/un/une/des) + `gender` (m/f) + `plural`; verbs carry
+`present` (je/tu/il/nous/vous/ils, or only il for impersonal verbs) +
+`passe_compose` (`aux` avoir/être + `participle`) + `reflexive` (bool) +
+`group` (1/2/3); adjectives carry `masc`/`fem` (and plurals); a pattern
+carries `prep` (à/de/en/chez) instead of a German case, shown as a chip.
+Markup roles: `le`/`la`/`les` (article colour by the noun's gender, so l'
+takes its gender's colour), `avoir`/`être`, `prep`, `refl` (se). Grammar
+lines: verb "rentre · est rentré", noun "les hivers", adjective feminine
+"froide". Colours live in `theme.fr.json`; voices in `tools-fr/voices.fr.json`
+(free edge-tts fr-FR by default). The text below is the upstream German
+format document, kept for the shared mechanics (faces, animation, audio);
+where it says German/`example.de`/der-die-das/Akk-Dat-Gen, read the French
+equivalents above.
+
+---
 # Deck format v1
 
 One **deck** is one episode: about 12 cards on one theme, with one character. A deck is a single JSON file that every player (the round-screen firmware, the web preview, future players) reads, so content is written once.

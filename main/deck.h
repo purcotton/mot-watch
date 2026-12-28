@@ -1,6 +1,6 @@
 #pragma once
 // Card decks, read from the pack that tools/import_decks.py builds from
-// content/<deck-id>/deck.json (see FORMAT.md). One deck pack holds German plus
+// content/<deck-id>/deck.json (see FORMAT.md). One deck pack holds French plus
 // one locale; a content pack carries two of them.
 
 #include <stddef.h>
@@ -13,15 +13,17 @@ struct Clip {
     uint32_t size;  // 0: this card has no such clip
 };
 
-enum GrammarKind : uint8_t { GRAMMAR_NONE, GRAMMAR_VERB, GRAMMAR_NOUN, GRAMMAR_PATTERN };
-enum Kasus : uint8_t { KASUS_NONE, KASUS_AKK, KASUS_DAT, KASUS_GEN };
+enum GrammarKind : uint8_t { GRAMMAR_NONE, GRAMMAR_VERB, GRAMMAR_NOUN, GRAMMAR_PATTERN, GRAMMAR_ADJECTIVE };
+// The preposition a pattern governs, shown as a chip ("+ à"). Values are the
+// pack format: tools/import_decks.py maps pattern.prep onto them.
+enum Prep : uint8_t { PREP_NONE, PREP_A, PREP_DE, PREP_EN, PREP_CHEZ };
 
-// Fixed grammar colours (theme.json, "dark" set), RGB888.
+// Fixed grammar colours (theme.fr.json, "dark" set), RGB888.
 struct Theme {
-    uint32_t gender[3];  // der, die, das
-    uint32_t prefix, refl;
-    uint32_t aux[2];     // haben, sein
-    uint32_t kasus[3];   // Akk, Dat, Gen
+    uint32_t gender[3];  // le (masculine), la (feminine), les (plural)
+    uint32_t prep, refl; // preposition marker; reflexive se
+    uint32_t aux[2];     // avoir, être
+    uint32_t prep_chip[3];  // à, de, en (chez uses prep)
 };
 
 struct DeckInfo {
@@ -32,15 +34,16 @@ struct DeckInfo {
 };
 
 // Strings are UTF-8 with {{markup}} (FORMAT.md, "Inline markup"); a missing
-// field is an empty string. The importer adds the roles der/die/das (article)
-// and haben/sein (auxiliary) to the two that authors write, prefix and refl.
+// field is an empty string. The importer adds the roles le/la/les (article,
+// by the noun's gender: l' takes its gender's role) and avoir/être
+// (auxiliary) to the two that authors write, prep and refl.
 struct Card {
     const char *id;
     const char *lead, *headword, *gloss;       // face 1
     const char *grammar, *example, *translation;  // face 2
     const char *pattern3, *tip;                // face 3
     GrammarKind grammar_kind;
-    Kasus kasus2, kasus3;                      // case chip of the pattern on face 2 / face 3
+    Prep prep2, prep3;                        // preposition chip of the pattern on face 2 / face 3
     uint32_t color, background;
     character::Anim anim;
     Clip clips[4];  // headword, face-2 grammar line, example, face-3 pattern

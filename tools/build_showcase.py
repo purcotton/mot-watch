@@ -37,7 +37,7 @@ def index(decks):
                                  + c["headword"]).replace("{{", "").replace("}}", "").replace("|prefix", "").replace("|refl", "")
                              for c in deck["cards"][:3])
         rows.append(f"""<a class="deck" href="{deck['id']}.html">
-  <span class="de">{e(deck['title']['de'])}</span>
+  <span class="de">{e(deck['title']['fr'])}</span>
   <span class="en">{e(deck['title'].get('en'))}</span>
   <span class="meta">{kind(deck)} · {deck['level'].replace('-', '–')} · {len(deck['cards'])} cards</span>
   <span class="ex">{examples} …</span>
@@ -69,7 +69,7 @@ footer a{{color:inherit}}
 </style>
 <div class="wrap">
   <h1>Knödel Watch decks</h1>
-  <p>{len(decks)} decks, {n} German flashcards at level A2, acted out by Knödel the dumpling and Brezel the cat on a round watch screen. Open a deck to see its cards; click a card to turn it. More decks are on the way.</p>
+  <p>{len(decks)} decks, {n} French flashcards at level A2, acted out by Knödel the dumpling and Brezel the cat on a round watch screen. Open a deck to see its cards; click a card to turn it. More decks are on the way.</p>
   <main class="grid">
 {chr(10).join(rows)}
   </main>

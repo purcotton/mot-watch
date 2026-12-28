@@ -166,7 +166,7 @@ static bool sync_clock()
     if (!had || before.year >= VALID_YEAR || !board::get_time(after)) {
         return true;
     }
-    // Both counted now, in German time (set by sync_time).
+    // Both counted now, in local time (set by sync_time).
     const int64_t off = (int64_t)local_seconds(after.year, after.month, after.day, after.hour, after.minute, after.second) -
                         local_seconds(before.year, before.month, before.day, before.hour, before.minute, before.second);
     nvs_handle_t h;
@@ -419,6 +419,15 @@ void set_saving(bool on)
 
 Result last(uint32_t *n)
 {
+    // French fork: start() is never called (offline word machine), so lock
+    // stays nullptr and nothing ever writes latest/count. Taking a null
+    // mutex asserts in xQueueSemaphoreTake on the first main-loop frame.
+    if (lock == nullptr) {
+        if (n != nullptr) {
+            *n = count;
+        }
+        return latest;
+    }
     xSemaphoreTake(lock, portMAX_DELAY);
     Result r = latest;
     xSemaphoreGive(lock);

@@ -941,9 +941,9 @@ void p_departure_board(Ctx &x, bool draw)
     s.line(46, -138, 46, -150, 2, 0x9AA4B1);
     s.line(92, -138, 92, -150, 2, 0x9AA4B1);
     s.rect(34, -138, 72, 40, 4, BOARD);
-    s.text(x.st->font_tiny, "München", 39, -127, middle_left, WHITE);
+    s.text(x.st->font_tiny, "Paris", 39, -127, middle_left, WHITE);
     s.text(x.st->font_tiny, "08:15", 39, -110, middle_left, 0x8EA3C7);
-    s.text(x.st->font_tiny, "Gleis 3", 101, -110, middle_right, sinf(x.c * 5) > -0.3f ? 0xFFC93Cu : mix(BOARD, 0xFFC93C, 0.25f));
+    s.text(x.st->font_tiny, "Voie 3", 101, -110, middle_right, sinf(x.c * 5) > -0.3f ? 0xFFC93Cu : mix(BOARD, 0xFFC93C, 0.25f));
 }
 
 void p_transfer_sign(Ctx &x, bool draw)
@@ -961,7 +961,7 @@ void p_transfer_sign(Ctx &x, bool draw)
     s.line(66, -114, 60, -108, 2.6f, WHITE);
     s.line(60, -108, 66, -102, 2.6f, WHITE);
     s.rect(54, -92, 32, 13, 2, WHITE);
-    s.text(x.st->font_tiny, "ICE", 70, -85.5f, middle_center, 0xE5484D);
+    s.text(x.st->font_tiny, "TGV", 70, -85.5f, middle_center, 0xE5484D);
 }
 
 void p_station_sign(Ctx &x, bool draw)
@@ -973,7 +973,7 @@ void p_station_sign(Ctx &x, bool draw)
     s.line(44, -132, 44, -146, 2, 0x9AA4B1);
     s.line(96, -132, 96, -146, 2, 0x9AA4B1);
     s.rect(32, -132, 76, 22, 3, 0x2F5DA8);
-    s.text(x.st->font_small, "Hamburg", 70, -121, middle_center, WHITE);
+    s.text(x.st->font_small, "Lyon", 70, -121, middle_center, WHITE);
 }
 
 // ---- a2-unterwegs-verben: held ----
@@ -1035,7 +1035,7 @@ void p_welcome_sign(Ctx &x, bool draw)
     const Pen s = x.body.move((x.L[0] + x.R[0]) / 2, (x.L[1] + x.R[1]) / 2 + 2);
     s.rect(-22, -14, 44, 28, 3, WHITE, 0xC9CED6, 1.6f);
     s.move(0, -6).scale(0.8f).fill(heart_path(), 0xF06C8B);
-    s.text(x.st->font_tiny, "Hallo!", 0, 6, middle_center, 0xC0567A);
+    s.text(x.st->font_tiny, "Salut !", 0, 6, middle_center, 0xC0567A);
 }
 
 void p_umbrella(Ctx &x, bool draw)
@@ -1454,7 +1454,7 @@ void p_door(Ctx &x, bool draw)
     s.stroke(Path::rect(58, -64, 38, 52, 2), 1.8f, 0x8C5B3A, true);
     s.ell(60, -66, 3, 3, 0xF2C14E);
     s.rect(59, -110, 36, 14, 2, WHITE);
-    s.text(x.st->font_tiny, "Praxis", 77, -103, middle_center, 0x3B2F4A);
+    s.text(x.st->font_tiny, "Santé", 77, -103, middle_center, 0x3B2F4A);
 }
 
 // The number display of a waiting room, blinking.
@@ -1864,8 +1864,8 @@ void p_signpost(Ctx &x, bool draw)
         label(x, p, place, 34, y + 12.5f, 8.5f, 0x2B2230, baseline_left);
         label(x, p, time, 96, y + 12.5f, 8.5f, 0x2B2230, baseline_right);
     };
-    sign(s.turn(sinf(x.c * 1.6f) * 1.2f, 73, -101), -110, "Hütte", "1 h");
-    sign(s, -86, "Gipfel", "3 h");
+    sign(s.turn(sinf(x.c * 1.6f) * 1.2f, 73, -101), -110, "refuge", "1 h");
+    sign(s, -86, "sommet", "3 h");
 }
 
 void p_hut_door(Ctx &x, bool draw)
@@ -1895,7 +1895,7 @@ void p_hut_door(Ctx &x, bool draw)
         s.ell(lx, -71, 3, 1.6f, 0x5E9E45);
     }
     s.rect(30, -94, 46, 14, 3, 0xF3D2A6, 0x8A5A3B, 1.4f);
-    label(x, s, "Hütte", 53, -83.5f, 9, 0x6E4528);
+    label(x, s, "refuge", 53, -83.5f, 9, 0x6E4528);
 }
 
 void p_hut_bench(Ctx &x, bool draw)
@@ -1919,7 +1919,7 @@ void p_hut_bench(Ctx &x, bool draw)
     s.rect(114, -21, 4, 21, 0, E);
 }
 
-// Today's dish on a blackboard: Speckknödel, with a smiling dumpling.
+// Today's dish on a blackboard: soupe maison, with a smiling dumpling.
 void p_menu_board(Ctx &x, bool draw)
 {
     if (!draw) {
@@ -1929,9 +1929,9 @@ void p_menu_board(Ctx &x, bool draw)
     s.line(54, 0, 66, -110, 3.4f, 0x8A5A3B);
     s.line(102, 0, 90, -110, 3.4f, 0x8A5A3B);
     s.rect(42, -122, 70, 70, 3, 0x2F4A3A, 0xA86B48, 3.4f);
-    label(x, s, "Heute", 77, -108, 8.5f, 0xF7D774);
-    label(x, s, "Speck-", 77, -95, 10.5f, WHITE);
-    label(x, s, "knödel", 77, -83, 10.5f, WHITE);
+    label(x, s, "Aujourd'hui", 77, -108, 8.5f, 0xF7D774);
+    label(x, s, "Soupe", 77, -95, 10.5f, WHITE);
+    label(x, s, "maison", 77, -83, 10.5f, WHITE);
     const Pen d = s.move(70, -66);
     d.ring(0, 0, 7, 1.3f, WHITE);
     d.ell(-2.6f, -1.5f, 0.8f, 0.8f, WHITE);

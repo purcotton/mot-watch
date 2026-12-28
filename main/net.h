@@ -28,7 +28,7 @@ struct Found {
 // The networks around, strongest first, each name once (Wi-Fi on for a moment).
 std::vector<Found> scan();
 
-// Sets the watch's clock from the internet, in German time (needs connect()).
+// Sets the watch's clock from the internet, in local time (needs connect()).
 bool sync_time(uint32_t timeout_ms = 6000);
 
 }  // namespace net

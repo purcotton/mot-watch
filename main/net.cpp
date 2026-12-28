@@ -160,7 +160,7 @@ bool sync_time(uint32_t timeout_ms)
     }
     // Started afresh each time: SNTP left running answers a second wait only at
     // its next round, an hour on, so a second sync in the same boot timed out.
-    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("cn.pool.ntp.org");
     if (esp_netif_sntp_init(&cfg) != ESP_OK) {
         return false;
     }
@@ -171,7 +171,7 @@ bool sync_time(uint32_t timeout_ms)
         return false;
     }
     // The watch's clock keeps local time.
-    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    setenv("TZ", "CST-8", 1);  // Shenzhen, no DST (upstream was Berlin time)
     tzset();
     const time_t now = time(nullptr);
     struct tm t;

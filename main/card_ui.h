@@ -18,25 +18,25 @@ constexpr int SCREEN = 468;
 constexpr int CX = SCREEN / 2, CY = SCREEN / 2;
 
 // Area of the cover and of face 1 that changes every frame.
-constexpr int STAGE_CX = CX, STAGE_CY = 174, STAGE_R = 136;
+constexpr int STAGE_CX = CX, STAGE_CY = 146, STAGE_R = 98;  // Azur: animation above word/gloss/chip
 constexpr int STAGE_X = STAGE_CX - STAGE_R - 1, STAGE_Y = STAGE_CY - STAGE_R - 1, STAGE_SIZE = STAGE_R * 2 + 3;
 
 // The menu pages have one line of text, so their picture is larger: picture
 // and title form one group a little above the centre, with the title as low
 // as its widest version still fits the narrowing circle.
-constexpr int MENU_CY = 192, MENU_R = 150, MENU_TITLE_Y = 378;
+constexpr int MENU_CY = 174, MENU_R = 106, MENU_TITLE_Y = 316;  // Azur menu
 constexpr int MENU_X = CX - MENU_R - 1, MENU_Y = MENU_CY - MENU_R - 1, MENU_SIZE = MENU_R * 2 + 3;
 
-// Deck covers: German titles always have the same size and take a second line
+// Deck covers: French titles always have the same size and take a second line
 // when they are long, so the picture is smaller, the same on every cover.
-constexpr int COVER_CY = 146, COVER_R = 118;
+constexpr int COVER_CY = 142, COVER_R = 110;
 constexpr int COVER_X = CX - COVER_R - 1, COVER_Y = COVER_CY - COVER_R - 1, COVER_SIZE = COVER_R * 2 + 3;
 
 constexpr int COVER = -1;  // card index of a deck's cover
 
 struct FontBlobs {
-    // German: headword (two sizes), text, bold text, small, tiny; digits of the clock.
-    const uint8_t *de_xl, *de_l, *de_m, *de_mb, *de_s, *de_xs, *clock;
+    // French: headword (two sizes), text, bold text, small, tiny; digits of the clock.
+    const uint8_t *fr_xl, *fr_l, *fr_m, *fr_mb, *fr_s, *fr_xs, *clock;
 };
 
 void init(const FontBlobs &blobs);
@@ -62,8 +62,8 @@ enum MenuIcon { ICON_KNOEDEL, ICON_BREZEL, ICON_GEAR, ICON_CLOCK, ICON_TIMER, IC
 // One entry of the main menu, or a message: one title in the learner's
 // language, and a ring that shows which of `count` entries this is; `sub`, a
 // small grey line under the title (null: none).
-bool draw_menu(lgfx::LovyanGFX *g, int index, int count, const char *title, const char *sub = nullptr);
-void draw_menu_stage(lgfx::LovyanGFX *g, MenuIcon icon, float t, float clock);
+bool draw_menu(lgfx::LovyanGFX *g, int index, int count, const char *title, const char *sub = nullptr, bool home = false);
+void draw_menu_stage(lgfx::LovyanGFX *g, MenuIcon icon, float t, float clock, int index = -1, int count = 0);
 
 // ---- practice ----
 
@@ -112,9 +112,9 @@ void draw_timer_stage(lgfx::LovyanGFX *g, const TimerFace &face, float t, float 
 
 // ---- messages and celebrations ----
 
-// A big German word with a line in the learner's language below, under a
+// A big French word with a line in the learner's language below, under a
 // large picture (draw_celebration_stage), like a menu page.
-bool draw_message(lgfx::LovyanGFX *g, const char *german, const char *local, uint32_t accent);
+bool draw_message(lgfx::LovyanGFX *g, const char *french, const char *local, uint32_t accent);
 constexpr int CELEBRATIONS = 6;  // variants of draw_celebration_stage
 void draw_celebration_stage(lgfx::LovyanGFX *g, int variant, float t, float clock);
 
@@ -123,13 +123,13 @@ bool draw_setting_edit(lgfx::LovyanGFX *g, int index, int count, const char *nam
 
 // One setting, full screen: name, current value, hint. A null value shows the
 // power symbol instead (the power-off item).
-bool draw_setting(lgfx::LovyanGFX *g, int index, int count, const char *name, const char *value, const char *hint);
+bool draw_setting(lgfx::LovyanGFX *g, int index, int count, const char *name, const char *value, const char *hint, float frac = -1.0f);
 
 // ---- for screens drawn elsewhere (notes_ui.h) ----
 
-// The fonts of the pack: German (headword sizes, text, small), the locale's
+// The fonts of the pack: French (headword sizes, text, small), the locale's
 // (small, text, menu title) and the clock's digits.
-enum class FontId { DE_XS, DE_S, DE_M, DE_MB, LOC_S, LOC_M, LOC_L, CLOCK };
+enum class FontId { FR_XS, FR_S, FR_M, FR_MB, LOC_S, LOC_M, LOC_L, CLOCK };
 const lgfx::IFont *font(FontId id);
 
 // Knödel as a buddy (scenery.h), standing at (x, y) and `height` pixels tall.

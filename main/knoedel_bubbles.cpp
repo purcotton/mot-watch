@@ -136,7 +136,7 @@ void b_sign_berlin(const Ico &d)
     d.ln(-8, -4, -8, 19, 2.4f, 0x7A5B43);
     static const float SIGN[][2] = {{-20, -17}, {15, -17}, {23, -9}, {15, -1}, {-20, -1}};
     d.poly(SIGN, 5, 0x3B6BB0);
-    d.text(d.st->font_tiny, "Berlin", -2, -9, WHITE);
+    d.text(d.st->font_tiny, "Paris", -2, -9, WHITE);
     d.rect(2, 5, 18, 14, 3, 0xC97B4A);
     static const float HANDLE[][2] = {{7, 5}, {7, 2}, {15, 2}, {15, 5}};
     d.polyline(HANDLE, 4, 1.6f, 0x8E5432);
@@ -233,8 +233,8 @@ void b_clock_late(const Ico &d)
 
 void b_greeting(const Ico &d)
 {
-    d.text(d.st->font_tiny, "Grüß Gott!", 0, -8, 0xC23D7A);
-    d.text(d.st->font_tiny, "Wie geht's?", 0, 8, 0x5F6B7D);
+    d.text(d.st->font_tiny, "Bonjour !", 0, -8, 0xC23D7A);
+    d.text(d.st->font_tiny, "Ça va ?", 0, 8, 0x5F6B7D);
 }
 
 void b_phone_ok(const Ico &d)
@@ -483,7 +483,7 @@ void b_joke(const Ico &d)
     d.poly(TAIL, 3, 0xFFEBCB);
     d.ln(-7, 10, -16, 18, 1.2f, 0xD9820F);
     d.ln(-16, 18, -16, 10, 1.2f, 0xD9820F);
-    d.text(d.st->font_tiny, "Witz!", 0, -3, 0xD9820F);
+    d.text(d.st->font_tiny, "Blague !", 0, -3, 0xD9820F);
 }
 
 void b_tie(const Ico &d)

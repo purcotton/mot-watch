@@ -1,28 +1,24 @@
 {
-  "final": "azure",
   "azure": {
-    "language": "de-DE",
-    "word_voice": "de-DE-KatjaNeural",
-    "example_voices": ["de-DE-KatjaNeural", "de-DE-FlorianMultilingualNeural"],
-    "speed_word": 0.88,
+    "example_voices": [
+      "fr-FR-DeniseNeural",
+      "fr-FR-HenriNeural"
+    ],
+    "language": "fr-FR",
+    "output_format": "audio-24khz-48kbitrate-mono-mp3",
     "speed_example": 0.95,
-    "output_format": "audio-24khz-48kbitrate-mono-mp3"
-  },
-  "elevenlabs": {
-    "model": "eleven_multilingual_v2",
-    "word_voice": "PUT_VOICE_ID_HERE",
-    "example_voices": ["PUT_VOICE_ID_HERE", "PUT_SECOND_VOICE_ID_HERE"],
     "speed_word": 0.88,
-    "speed_example": 0.95,
-    "stability": 0.5,
-    "similarity_boost": 0.75,
-    "language_code": null,
-    "output_format": "mp3_22050_32"
+    "word_voice": "fr-FR-DeniseNeural"
   },
+  "comment": "French fork of tools/voices.json. Default is free edge-tts (temporary audio, never committed upstream; for this personal device it is the planned source). Azure fr-FR is the paid alternative: only with --paid and explicit approval. Verify voice names against the provider before first generation.",
   "edge": {
-    "word_voice": "de-DE-KatjaNeural",
-    "example_voices": ["de-DE-KatjaNeural", "de-DE-FlorianMultilingualNeural"],
+    "example_voices": [
+      "fr-FR-DeniseNeural",
+      "fr-FR-HenriNeural"
+    ],
+    "speed_example": 0.95,
     "speed_word": 0.88,
-    "speed_example": 0.95
-  }
+    "word_voice": "fr-FR-DeniseNeural"
+  },
+  "final": "edge"
 }

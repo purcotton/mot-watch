@@ -25,9 +25,9 @@ def render(deck_dir, showcase=False):
     pv = ROOT / "tools" / "preview"
     html = (pv / page).read_text(encoding="utf-8")
     dump = lambda o: json.dumps(o, ensure_ascii=False)
-    html = (html.replace("/*__TITLE__*/", deck["title"]["de"])
+    html = (html.replace("/*__TITLE__*/", deck["title"]["fr"])
                 .replace("/*__DECK__*/", dump(deck))
-                .replace("/*__THEME__*/", dump(load_json(ROOT / "theme.json")))
+                .replace("/*__THEME__*/", dump(load_json(ROOT / "theme.fr.json")))
                 .replace("/*__REGISTRY__*/", dump({ch: load_registry(ch) for ch in chars}))
                 .replace("/*__CHARACTER__*/", "\n".join((pv / lib).read_text(encoding="utf-8") for lib in libs)))
     if showcase:

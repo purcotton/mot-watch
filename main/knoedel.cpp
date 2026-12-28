@@ -572,7 +572,7 @@ void fx_puh_cloud(const Fx &f)
         circle(f.g, f.sx(x + 16 * sc), f.sy(y), 7 * sc * f.s, WHITE, a);
         circle(f.g, f.sx(x + 8 * sc), f.sy(y - 2 * sc), 9 * sc * f.s, WHITE, a);
         if (a > 0.5f) {
-            f.text(f.st->font_small, "puh", x + 8 * sc, y - 1.5f * sc, middle_center, mix(WHITE, f.st->accent, a));
+            f.text(f.st->font_small, "ouf", x + 8 * sc, y - 1.5f * sc, middle_center, mix(WHITE, f.st->accent, a));
         }
     }
 }
@@ -667,7 +667,7 @@ void fx_sneeze(const Fx &f)
     const float a = f.w * (1 - burst * 0.5f);
     if (a > 0.3f) {
         // To the left of the head: the right side belongs to the thought bubble.
-        f.text(f.st->font_small, "Hatschi!", f.hx - 34, f.hy + 6 - burst * 8, bottom_center, f.fade(f.st->accent, a));
+        f.text(f.st->font_small, "Atchoum!", f.hx - 34, f.hy + 6 - burst * 8, bottom_center, f.fade(f.st->accent, a));
     }
 }
 

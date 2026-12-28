@@ -2,14 +2,14 @@
 """Build a content pack from card decks: check, audio, fit, pack. One command.
 
   python3 tools/import_decks.py                              # every deck in content/library.json
-  python3 tools/import_decks.py content/gefuehle --locale en   # English is the starting language
+  python3 tools/import_decks.py content/lecon11-famille --locale zh-Hans --skip-fit
   python3 tools/import_decks.py --paid                       # also generate the audio that is missing (billed)
   python3 tools/import_decks.py --audio edge                 # free, temporary audio for trying cards out
   python3 tools/import_decks.py --update-registry            # after adding animation ids to the firmware
 
 For each deck (FORMAT.md, "Workflow"):
   1. tools/check_deck.py
-  2. audio: generated for new or changed lines, by the billed provider only with --paid
+  2. audio: generated for new or changed lines (free edge-tts by default; billed only with --paid)
   3. tools/check_deck.py --require-audio
   4. the web preview, content/<deck>/preview.html
 Then for all decks together:
@@ -36,18 +36,18 @@ FONTS = TOOLS / "fonts"
 SIM = ROOT / "sim" / "build" / "card_sim"
 WORK = ROOT / "sim" / "build" / "import"  # scratch space, next to the checker
 
-LATIN = "".join(chr(c) for c in range(0x20, 0x7F)) + "ÄÖÜäöüßéè„“”’–…·°"
-UI_TEXT = "Super! Toll! Klasse! Spitze! Wahnsinn! Prima! Pause! Weiter! Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag Januar Februar März April Mai Juni Juli August September Oktober November Dezember T I P P Karten + Akk Dat Gen Hatschi! 39° puh ! ? Berlin Grüß Gott! Wie geht's? BRRRR € Hütte Gipfel Heute Speck- knödel −5 kg 8 km/h ha"
+LATIN = "".join(chr(c) for c in range(0x20, 0x7F)) + "àâçêëîïôùûÿæœÀÂÇÊËÎÏÔÙÛŸÆŒéèÉÈ„“”’–…·°«»€"
+UI_TEXT = "Bravo! Super! Génial! Excellent! Parfait! Pause! On continue! lundi mardi mercredi jeudi vendredi samedi dimanche janvier février mars avril mai juin juillet août septembre octobre novembre décembre ASTUCE cartes + à de en chez Atchoum! 39° ouf ! ? Paris Lyon Bonjour ! Ça va ? BRRRR € refuge sommet Aujourd'hui Soupe maison −5 kg 8 km/h ha Santé Blague ! Salut ! Voie TGV MOT FIN ! PAUSE"
 
 BRICOLAGE, NOTO = "BricolageGrotesque.ttf", "NotoSansSC.ttf"
 # name: (ttf, pixel size, variation axes). "loc" fonts depend on the locale.
-DE_FONTS = {
-    "de_xl": (BRICOLAGE, 54, {"opsz": 54, "wght": 800, "wdth": 100}),
-    "de_l":  (BRICOLAGE, 44, {"opsz": 44, "wght": 800, "wdth": 100}),
-    "de_m":  (BRICOLAGE, 28, {"opsz": 28, "wght": 500, "wdth": 100}),
-    "de_mb": (BRICOLAGE, 28, {"opsz": 28, "wght": 800, "wdth": 100}),
-    "de_s":  (BRICOLAGE, 21, {"opsz": 21, "wght": 700, "wdth": 100}),
-    "de_xs": (BRICOLAGE, 13, {"opsz": 13, "wght": 700, "wdth": 100}),
+FR_FONTS = {
+    "fr_xl": (BRICOLAGE, 54, {"opsz": 54, "wght": 800, "wdth": 100}),
+    "fr_l":  (BRICOLAGE, 44, {"opsz": 44, "wght": 800, "wdth": 100}),
+    "fr_m":  (BRICOLAGE, 28, {"opsz": 28, "wght": 500, "wdth": 100}),
+    "fr_mb": (BRICOLAGE, 28, {"opsz": 28, "wght": 800, "wdth": 100}),
+    "fr_s":  (BRICOLAGE, 21, {"opsz": 21, "wght": 700, "wdth": 100}),
+    "fr_xs": (BRICOLAGE, 13, {"opsz": 13, "wght": 700, "wdth": 100}),
     "clock": (BRICOLAGE, 88, {"opsz": 96, "wght": 800, "wdth": 100}),  # digits of the clock and timer only
 }
 LOC_FONTS = {
@@ -57,9 +57,8 @@ LOC_FONTS = {
               "loc_s": (BRICOLAGE, 22, {"opsz": 22, "wght": 400, "wdth": 100}),
               "loc_l": (BRICOLAGE, 38, {"opsz": 38, "wght": 800, "wdth": 100})},
 }
-# The notes (voice memos, main/notes_ui.h) show whatever was said: the 3755
-# common Chinese characters (GB2312 level 1), Chinese and full-width
-# punctuation, and Latin with the German letters, in one size.
+# French fork: voice notes are off, so no notes font is packed (it cost
+# about 1 MB). The firmware tolerates a pack without font_notes.vlw.
 NOTES_FONT = (NOTO, 24, {"wght": 500})
 
 
@@ -75,8 +74,8 @@ def notes_chars():
 
 
 AXIS_ORDER = {"Optical size": "opsz", "Weight": "wght", "Width": "wdth"}
-KASUS = {None: 0, "Akk": 1, "Dat": 2, "Gen": 3}
-GRAMMAR = {"verb": 1, "noun": 2, "pattern": 3}
+PREP = {None: 0, "à": 1, "de": 2, "en": 3, "chez": 4}  # pattern.prep -> firmware Prep
+GRAMMAR = {"verb": 1, "noun": 2, "pattern": 3, "adjective": 4}
 MAX_POSE, MAX_LAYERS = 24, 6
 
 
@@ -144,37 +143,51 @@ class Strings:
         return self.seen[s]
 
 
+def article_role(noun):
+    """Markup role (colour) of a noun's article: by gender, not by spelling.
+    l' takes its noun's gender; les/des are plural."""
+    art = noun["article"]
+    if art in ("les", "des"):
+        return "les"
+    return "le" if noun["gender"] == "m" else "la"
+
+
 def card_fields(card, locale):
     """The strings a card shows, with markup. Articles and auxiliaries become markup roles."""
     head = card["headword"]
+    lead = card.get("lead", "")
     if card.get("noun"):
         art = card["noun"]["article"]
-        head = "{{%s|%s}} %s" % (art, art, head)
+        marked = "{{%s|%s}}" % (art, article_role(card["noun"]))
+        head = marked + head if art.endswith("'") else marked + " " + head
+    elif card["pos"] == "verb" and lead:
+        head = head + " " + lead  # French: passer un examen (lead after the verb)
+        lead = ""
     kind, grammar = 0, ""
     g = grammar_line(card)
     if g:
         kind = GRAMMAR[g[0]]
         if g[0] == "verb":
             v = card["verb"]
-            aux = v["perfekt"]["aux"]
-            grammar = "%s · {{%s|%s}} %s" % (v["praeteritum"], AUX_3SG[aux], aux, v["perfekt"]["rest"])
+            aux = v["passe_compose"]["aux"]
+            grammar = "%s · {{%s|%s}} %s" % (strip(v["present"].get("il", "")), AUX_3SG[aux], aux,
+                                              strip(v["passe_compose"]["participle"]))
         elif g[0] == "noun":
-            # What changes in the plural ({{ä|pl}}) is drawn in the colour of the noun's gender.
-            art = card["noun"]["article"]
-            grammar = "die " + re.sub(r"\{\{([^}|]*)\|pl\}\}", r"{{\1|%s}}" % art, card["noun"]["plural"])
+            grammar = "{{les|les}} " + strip(card["noun"]["plural"])
+        elif g[0] == "adjective":
+            grammar = "{{%s|la}}" % card["adjective"]["fem"]  # feminine form, feminine colour
         else:
             grammar = g[1]
     pattern = card.get("pattern") or {}
     p3 = face3_pattern(card) or ""
     return {
-        "lead": card.get("lead", ""), "headword": head, "gloss": card["gloss"][locale],
-        "grammar": grammar, "example": card["example"]["de"], "translation": card["example"]["translations"][locale],
+        "lead": lead, "headword": head, "gloss": card["gloss"][locale],
+        "grammar": grammar, "example": card["example"]["fr"], "translation": card["example"]["translations"][locale],
         "tip": (card.get("tip") or {}).get(locale, ""), "pattern3": p3,
         "grammar_kind": kind,
-        "kasus2": KASUS[pattern.get("case")] if kind == GRAMMAR["pattern"] else 0,
-        "kasus3": KASUS[pattern.get("case")] if p3 else 0,
+        "prep2": PREP[pattern.get("prep")] if kind == GRAMMAR["pattern"] else 0,
+        "prep3": PREP[pattern.get("prep")] if p3 else 0,
     }
-
 
 def rgb(hexstr):
     return int(hexstr.lstrip("#"), 16)
@@ -182,14 +195,14 @@ def rgb(hexstr):
 
 def build_pack(decks, locale, clips):
     """decks: [(deck, dir)]. clips: {(deck_id, card_id): [(offset, size) x 4]} or None."""
-    theme = load_json(ROOT / "theme.json")["dark"]
-    colours = [theme["gender"][k] for k in ("der", "die", "das")] + [theme["prefix"], theme["refl"]]
-    colours += [theme["aux"][k] for k in ("haben", "sein")] + [theme["case"][k] for k in ("Akk", "Dat", "Gen")]
+    theme = load_json(ROOT / "theme.fr.json")["dark"]
+    colours = [theme["gender"][k] for k in ("le", "la", "les")] + [theme["prep"], theme["refl"]]
+    colours += [theme["aux"][k] for k in ("avoir", "être")] + [theme["prep_chip"][k] for k in ("à", "de", "en")]
     st, deck_recs, card_recs, texts = Strings(), [], [], []
     for deck, _ in decks:
         title_local = deck["title"].get(locale, "")
-        texts += [deck["title"]["de"], title_local, deck["level"]]
-        deck_recs.append(struct.pack("<9I", st.add(deck["id"]), st.add(deck["title"]["de"]), st.add(title_local),
+        texts += [deck["title"]["fr"], title_local, deck["level"]]
+        deck_recs.append(struct.pack("<9I", st.add(deck["id"]), st.add(deck["title"]["fr"]), st.add(title_local),
                                      st.add(deck["level"]), len(card_recs), len(deck["cards"]),
                                      0, deck.get("episode", 0),
                                      st.add(deck["character"])))
@@ -204,7 +217,7 @@ def build_pack(decks, locale, clips):
                               st.add(f["grammar"]), st.add(f["example"]), st.add(f["translation"]), st.add(f["tip"]),
                               st.add(f["pattern3"]), rgb(card["style"]["color"]), rgb(card["style"]["background"]),
                               rgb(a["tint"]) if a.get("tint") else 0,
-                              f["grammar_kind"], f["kasus2"], f["kasus3"], len(pose), len(motion), len(fx),
+                              f["grammar_kind"], f["prep2"], f["prep3"], len(pose), len(motion), len(fx),
                               1 if a.get("tint") else 0, len(props), st.add(a.get("bubble") or ""))
             rec += b"".join(struct.pack("<I", st.add(m)) for m in motion + [""] * (MAX_LAYERS - len(motion)))
             rec += b"".join(struct.pack("<I", st.add(x)) for x in fx + [""] * (MAX_LAYERS - len(fx)))
@@ -234,9 +247,9 @@ def ui_chars(locale):
 
 def write_assets(out, decks, locales, clips=None):
     """Device assets for up to two locales (slots 0 and 1): decks_loc<slot>.bin,
-    font_loc<slot>_*.vlw, and the German fonts shared by both. Returns (problems, sizes)."""
+    font_loc<slot>_*.vlw, and the French fonts shared by both. Returns (problems, sizes)."""
     out.mkdir(parents=True, exist_ok=True)
-    problems, sizes, de_chars = [], {}, set(LATIN) | set(UI_TEXT)
+    problems, sizes, fr_chars = [], {}, set(LATIN) | set(UI_TEXT)
 
     def font(name, spec, wanted, label):
         ttf, size, axes = spec
@@ -255,21 +268,21 @@ def write_assets(out, decks, locales, clips=None):
         sizes[f"decks_loc{slot}.bin"] = len(pack)
         cjk = is_cjk_locale(locale)
         chars = set("".join(strip(t) for t in texts)) | ui_chars(locale)
-        german = {c for c in chars if not (cjk and is_cjk(c))}
-        de_chars |= german
+        french = {c for c in chars if not (cjk and is_cjk(c))}
+        fr_chars |= french
         # CJK locales draw translations, glosses and menus entirely in the locale font.
         local = set("".join(strip(t) for d, _ in decks for c in d["cards"] for t in (
             c["gloss"][locale], c["example"]["translations"][locale], (c.get("tip") or {}).get(locale, ""))))
         local |= set("".join(d["title"].get(locale, "") for d, _ in decks)) | ui_chars(locale)
         # The notes show times ("今天 14:32") and counts in the locale font too.
-        wanted = (local | {c for c in chars if is_cjk(c)} | set("0123456789 /:·…+")) if cjk else german | set(LATIN)
+        wanted = (local | {c for c in chars if is_cjk(c)} | set("0123456789 /:·…+")) if cjk else french | set(LATIN)
         for name, spec in LOC_FONTS["cjk" if cjk else "latin"].items():
             # The large size is for menu titles only (main/ui_strings.h).
             chars_for = ui_chars(locale) if name == "loc_l" else wanted
             font(name.replace("loc", f"font_loc{slot}"), spec, chars_for, f"locale {locale}")
-    for name, spec in DE_FONTS.items():
-        font(f"font_{name}", spec, set("0123456789:") if name == "clock" else de_chars, "German and menu text")
-    font("font_notes", NOTES_FONT, notes_chars(), "notes")
+    for name, spec in FR_FONTS.items():
+        font(f"font_{name}", spec, set("0123456789:") if name == "clock" else fr_chars, "French and menu text")
+    # No font_notes: voice notes are off in the French fork (saves ~1 MB).
     return problems, sizes
 
 
@@ -385,7 +398,7 @@ def check_registry(decks):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("decks", nargs="*", help="content/<deck-id> folders; default: content/library.json")
-    ap.add_argument("--locale", default="en",
+    ap.add_argument("--locale", default="zh-Hans",
                     help="language the watch starts in; a second one is built in too and chosen in the settings")
     ap.add_argument("--paid", action="store_true", help="allow audio generation by a billed provider")
     ap.add_argument("--audio", metavar="PROVIDER", help="audio provider for every deck (see tools/make_audio.py)")

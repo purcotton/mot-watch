@@ -30,8 +30,12 @@ struct AudioMix {
                 sample += int32_t(std::sin(6.283185307179586 * tone_hz * tone_position++ / audio_rate) * 7000);
                 --tone_left;
             }
-            // Mix before clipping, then apply the user's volume once.
-            out[i] = std::clamp<int32_t>(sample, -32768, 32767) * int(volume) / 255;
+            // V3: +6 dB software gain with soft clipping. The codec volume is
+            // already 100 (max) and speech peaks average -5.6 dBFS, so the
+            // small speaker needs the headroom used; tanh keeps peaks from
+            // hard-clipping (no harsh distortion).
+            float boosted = std::tanh(float(sample) * 2.0f / 32768.0f) * 32767.0f;
+            out[i] = int32_t(boosted) * int(volume) / 255;
         }
     }
 };

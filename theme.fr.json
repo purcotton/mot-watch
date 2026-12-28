@@ -1,1 +1,39 @@
-{"dark":{"aux":{"avoir":"#86A9F5","être":"#FF8468"},"gender":{"la":"#FF7E95","le":"#7FA6F5","les":"#B394FF"},"prep":"#FF9F43","prep_chip":{"de":"#3CCB98","en":"#B394FF","à":"#FF8A47"},"refl":"#4FD1BF"},"description":"French fork of theme.json. Gender colours: masculine (le/un/l'-m) blue, feminine (la/une/l'-f) pink, plural les purple. The pack format stores a fixed colour list (import_decks.build_pack), so the fork maps: gender[le, la, les], prefix->preposition chip, refl->reflexive (se), aux[avoir, etre], case->prep chips (a/de/en). l' takes the colour of the noun's gender, decided at import time from noun.gender, not from the article string.","light":{"aux":{"avoir":"#2A5FC4","être":"#D2402A"},"gender":{"la":"#D6435E","le":"#2F6BD6","les":"#7A4FD6"},"prep":"#E1601A","prep_chip":{"de":"#13946A","en":"#7A4FD6","à":"#E1601A"},"refl":"#0E8C7E"}}
+{
+  "dark": {
+    "aux": {
+      "avoir": "#86A9F5",
+      "être": "#FF8468"
+    },
+    "gender": {
+      "la": "#FF7E95",
+      "le": "#7FA6F5",
+      "les": "#B394FF"
+    },
+    "prep": "#FF9F43",
+    "prep_chip": {
+      "de": "#3CCB98",
+      "en": "#B394FF",
+      "à": "#FF8A47"
+    },
+    "refl": "#4FD1BF"
+  },
+  "description": "French fork of theme.json. Gender colours: masculine (le/un/l'-m) blue, feminine (la/une/l'-f) pink, plural les purple. The pack format stores a fixed colour list (import_decks.build_pack), so the fork maps: gender[le, la, les], prefix->preposition chip, refl->reflexive (se), aux[avoir, etre], case->prep chips (a/de/en). l' takes the colour of the noun's gender, decided at import time from noun.gender, not from the article string.",
+  "light": {
+    "aux": {
+      "avoir": "#2A5FC4",
+      "être": "#D2402A"
+    },
+    "gender": {
+      "la": "#D6435E",
+      "le": "#2F6BD6",
+      "les": "#7A4FD6"
+    },
+    "prep": "#E1601A",
+    "prep_chip": {
+      "de": "#13946A",
+      "en": "#7A4FD6",
+      "à": "#E1601A"
+    },
+    "refl": "#0E8C7E"
+  }
+}

@@ -158,9 +158,9 @@ static void handle(char *line)
         reply("OK %s", text);
     } else if (strncmp(line, "sent add ", 9) == 0) {
         const std::string id = sentences::add(line + 9);
-        reply(id.empty() ? "ERR not a sentence: \"de\" and \"zh\" or \"en\" are needed%s" : "OK %s", id.c_str());
+        reply(id.empty() ? "ERR not a sentence: \"fr\" and \"zh\" or \"en\" are needed%s" : "OK %s", id.c_str());
     } else if (strncmp(line, "sent update ", 12) == 0) {
-        reply(sentences::update(line + 12) ? "OK saved" : "ERR no sentence with that id, or one without German");
+        reply(sentences::update(line + 12) ? "OK saved" : "ERR no sentence with that id, or one without French");
     } else if (strncmp(line, "sent remove ", 12) == 0) {
         reply(sentences::remove(line + 12) ? "OK removed" : "ERR no sentence %s", line + 12);
     } else if (strcmp(line, "sent clear") == 0) {

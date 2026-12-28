@@ -14,7 +14,7 @@ static const char *TRANSCRIBE_MODEL = "gpt-4o-mini-transcribe";
 static const char *TIDY_MODEL = "gpt-5-mini";
 // Describes the mix, so that the model writes each part as it was spoken. An example sentence
 // here was given back as the transcript when the start of a memo was unclear: never use one.
-static const char *TRANSCRIBE_PROMPT = "A voice memo. The speaker mixes Chinese, German and English, often within one sentence; write each word in the language it is spoken in.";
+static const char *TRANSCRIBE_PROMPT = "A voice memo. The speaker mixes Chinese, French and English, often within one sentence; write each word in the language it is spoken in.";
 
 // Tried on real memos (tools/mic_test.py). Without the rule on reasons,
 // "给房东打电话 wegen der Heizung" became two tasks, one made up; asked to tidy
@@ -28,7 +28,7 @@ static const char *TRANSCRIBE_PROMPT = "A voice memo. The speaker mixes Chinese,
 // A memo is one task, however long: split into several, a long memo gave a
 // list of fragments where the speaker meant one thing to do.
 static const char *TIDY_INSTRUCTIONS =
-    "You turn a short voice memo into a note for a small watch screen. The memo may mix Chinese, German "
+    "You turn a short voice memo into a note for a small watch screen. The memo may mix Chinese, French "
     "and English, even within one sentence. Copy the speaker's words exactly as spoken, each in its own "
     "language: never translate a single word (Milch stays Milch), never rephrase, never add a word. "
     "kind is 'todo' when the memo asks for things to do, else 'idea'. For a todo: items holds exactly one "

@@ -12,7 +12,7 @@ Mot Watch 是以下开源项目的法语分支，特此致谢：
     仅作占位，计划替换为自有角色。
 
 本分支的主要改动：德语格式改法语（阴阳性、变位、复合过去时、fr-FR TTS、
-法语字符集与 UI 文案）、32MB 分区、自动关机 2 分钟、裁剪游戏/语音笔记/联网功能、
+法语字符集与 UI 文案）、32MB 分区、自动关机 2 分钟、裁剪游戏/语音笔记、联网只保留手动 NTP 对时、Azur 界面美化、
 新增法语卡组与校验工具（decks/、tools-fr/、content/lecon11-famille/）。
 
 第三方组件（M5Unified、esp_lcd_co5300、minimp3、Bricolage Grotesque、Noto Sans SC 等）

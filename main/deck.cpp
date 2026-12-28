@@ -19,7 +19,7 @@ struct __attribute__((packed)) RawDeck {
 struct __attribute__((packed)) RawCard {
     uint32_t id, lead, headword, gloss, grammar, example, translation, tip, pattern3;
     uint32_t color, background, tint;
-    uint8_t grammar_kind, kasus2, kasus3, n_pose, n_motion, n_fx, has_tint, n_prop;
+    uint8_t grammar_kind, prep2, prep3, n_pose, n_motion, n_fx, has_tint, n_prop;
     uint32_t bubble;
     uint32_t motion[character::MAX_LAYERS], fx[character::MAX_LAYERS], prop[character::MAX_LAYERS];
     struct __attribute__((packed)) {
@@ -88,8 +88,8 @@ Card deck_card(int deck, int index)
     c.pattern3 = str(r.pattern3);
     c.tip = str(r.tip);
     c.grammar_kind = (GrammarKind)r.grammar_kind;
-    c.kasus2 = (Kasus)r.kasus2;
-    c.kasus3 = (Kasus)r.kasus3;
+    c.prep2 = (Prep)r.prep2;
+    c.prep3 = (Prep)r.prep3;
     c.color = r.color;
     c.background = r.background;
 
