@@ -1856,6 +1856,34 @@ bool draw_clock(G *g, const ClockFace &f)
     return fits;
 }
 
+void draw_battery(G *g, int level, bool charging)
+{
+    if (level < 0)
+        return;
+    static const Font *const SMALL[] = {&f_loc_s};
+    const bool low = level <= 20 && !charging;
+    const uint32_t col = low ? 0xFF5A5A : charging ? 0x52ECB4 : ACCENT;
+    // Icon left of the text, the pair centred: outline 34x16, nub, fill.
+    char buf[32];
+    snprintf(buf, sizeof(buf), low ? "\xe5\xbf\xab\xe6\xb2\xa1\xe7\x94\xb5 %d%%" : "%d%%", level);
+    g->setFont(&SMALL[0]->font);
+    const int tw = (int)g->textWidth(buf);
+    const int x = CX - (44 + tw) / 2, y = 40;
+    g->drawRoundRect(x, y, 36, 17, 4, col);
+    g->fillRect(x + 37, y + 5, 3, 7, col);
+    const int fill = (level * 30 + 50) / 100;
+    if (fill > 0)
+        g->fillRoundRect(x + 3, y + 3, fill, 11, 2, col);
+    if (charging) {  // bolt over the icon centre
+        const int bx = x + 18, by = y + 8;
+        g->fillTriangle(bx + 3, by - 8, bx - 4, by + 1, bx + 1, by + 1, 0xFFE066);
+        g->fillTriangle(bx - 3, by + 8, bx + 4, by - 1, bx - 1, by - 1, 0xFFE066);
+    }
+    g->setTextDatum(middle_left);
+    g->setTextColor(col);
+    g->drawString(buf, x + 46, y + 9);
+}
+
 void draw_clock_stage(G *g, const ClockFace &f, float t, float clock)
 {
     if (f.card >= 0) {

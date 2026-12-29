@@ -144,6 +144,9 @@ bool on_usb();
 // The battery's charge, 0..100, or -1 when the board cannot tell.
 int battery_level();
 
+// Charging right now (USB in and the charger active).
+bool battery_charging();
+
 // Switches the watch off; returns only where it cannot be (on USB power).
 void power_off();
 

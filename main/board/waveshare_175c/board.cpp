@@ -68,7 +68,7 @@ void begin() {
     // Enable ADC reporting and the board's 3.3 V analog-audio rail. Preserve charge limits and all other rails.
     if (!change_reg(pmu, 0x30, 0, 5) || !change_reg(pmu, 0x92, 0x1f, 28) || !change_reg(pmu, 0x90, 0, 1))
         abort();
-    if (!change_reg(pmu, 0x41, 0, 8) || !write_reg(pmu, 0x49, 8))
+    if (!change_reg(pmu, 0x18, 0, 8) || !change_reg(pmu, 0x41, 0, 8) || !write_reg(pmu, 0x49, 8))  // 0x18[3]: fuel gauge on
         abort();
     ESP_LOGI(TAG, "AXP2101 ready, ALDO1 3.3V enabled");
     ws::clock_begin();
@@ -172,7 +172,22 @@ bool acceleration(float &x, float &y, float &z) {
     z = int16_t(data[4] | data[5] << 8) / 8192.f;
     return true;
 }
-int battery_level() { return -1; }  // the AXP2101's fuel gauge is not read yet
+int battery_level() {
+    uint8_t pct = 0, status = 0;
+    // AXP2101 datasheet: reg A4H = fuel-gauge battery percentage;
+    // reg 00H bit3 = battery present.
+    if (!read_reg(pmu, 0xa4, &pct) || !read_reg(pmu, 0, &status) || !(status & 8))
+        return -1;
+    return pct > 100 ? 100 : pct;
+}
+bool battery_charging() {
+    uint8_t status = 0;
+    // AXP2101 datasheet: reg 01H bits 6:5 = battery current direction
+    // (01 = charging); bits 2:0 = charger phase (100 = done, 101 = off).
+    if (!read_reg(pmu, 1, &status))
+        return false;
+    return ((status >> 5) & 3) == 1 && (status & 7) < 4;
+}
 bool on_usb() {
     uint8_t status = 0;
     // A failed PMIC read must not trigger an attempted battery shutdown.

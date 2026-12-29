@@ -96,6 +96,9 @@ struct ClockFace {
     float stage_scale;  // the picture grows in and shrinks away (0..1, may overshoot)
 };
 bool draw_clock(lgfx::LovyanGFX *g, const ClockFace &face);
+// Battery pill at the top centre: icon + percent, a bolt while charging,
+// red with a warning under 20%. level < 0 draws nothing.
+void draw_battery(lgfx::LovyanGFX *g, int level, bool charging);
 void draw_clock_stage(lgfx::LovyanGFX *g, const ClockFace &face, float t, float clock);
 
 // ---- focus timer ----

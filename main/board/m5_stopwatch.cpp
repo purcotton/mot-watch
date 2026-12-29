@@ -248,6 +248,7 @@ bool set_time(const DateTime &t)
 bool on_usb() { return M5.Power.getVBUSVoltage() >= 4000; }
 
 int battery_level() { return M5.Power.getBatteryLevel(); }
+bool battery_charging() { return M5.Power.isCharging() == m5::Power_Class::is_charging; }
 
 void power_off() { M5.Power.powerOff(); }
 

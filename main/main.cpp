@@ -532,12 +532,13 @@ static void render()
     switch (st.screen) {
     case HOME: {
         const char *const TITLES[HOME_ITEMS] = {tx.clock, tx.learn, tx.practice, tx.settings};
-        ui::draw_menu(&fb, st.home_item, HOME_ITEMS, TITLES[st.home_item], "V10", true);
+        ui::draw_menu(&fb, st.home_item, HOME_ITEMS, TITLES[st.home_item], "V11", true);
         break;
     }
     case CLOCK: {
         std::string date;
         ui::draw_clock(&fb, clock_face(date));
+        ui::draw_battery(&fb, board::battery_level(), board::battery_charging());
         break;
     }
     case TIMER:
@@ -557,6 +558,7 @@ static void render()
         break;
     case SETTINGS:
         render_setting();
+        ui::draw_battery(&fb, board::battery_level(), board::battery_charging());
         break;
     case NOTES:
         notes_page::draw(&fb, millis() / 1000.0f);
@@ -1000,7 +1002,7 @@ static void change_setting()
             show();
             wifi_synced = net::connect(8000) && net::sync_time(6000);
             net::disconnect();
-            ESP_LOGW(TAG, "V10 wifi sync %s", wifi_synced ? "ok" : "failed");
+            ESP_LOGW(TAG, "V11 wifi sync %s", wifi_synced ? "ok" : "failed");
         }
         break;
     case SET_TIME:
@@ -1159,7 +1161,7 @@ static void no_content_screen(bool wrong_version)
 
 extern "C" void app_main(void)
 {
-    ESP_LOGW(TAG, "V10 boot, reset reason %d", (int)esp_reset_reason());
+    ESP_LOGW(TAG, "V11 boot, reset reason %d", (int)esp_reset_reason());
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
@@ -1406,7 +1408,7 @@ extern "C" void app_main(void)
             frames++;
         }
         if (millis() - fps_ms >= 1000) {
-            ESP_LOGW(TAG, "V10 alive %lu ms screen %d heap %u", (unsigned long)millis(), st.screen,
+            ESP_LOGW(TAG, "V11 alive %lu ms screen %d heap %u", (unsigned long)millis(), st.screen,
                      (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (animated() && frames > 0) {
                 ESP_LOGI(TAG, "screen %d deck %d card %d: %.1f fps (draw %lu ms, push %lu ms per frame)", st.screen,
@@ -1418,6 +1420,19 @@ extern "C" void app_main(void)
             fps_ms = millis();
         }
 
+        // Settings is static: redraw it when the battery reading changes
+        // (plugged in, unplugged, percent ticked) so the pill stays true.
+        {
+            static int shown_level = -2;
+            static bool shown_charging = false;
+            const int level = board::battery_level();
+            const bool charging = board::battery_charging();
+            if (st.screen == SETTINGS && (level != shown_level || charging != shown_charging)) {
+                shown_level = level;
+                shown_charging = charging;
+                redraw();
+            }
+        }
         // The notes page: every frame while something moves; once when sending starts or ends.
         static bool was_sending = false;
         const bool sending = notes_sync::busy();
