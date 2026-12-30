@@ -1,7 +1,9 @@
-# Checks every push and pull request: the firmware builds for every board, and
-# the content pack builds, with every text of every language fitting the screen.
-# No audio is generated here (no --paid, no keys): the clips in content/ must
-# already match the decks.
+# Mot Watch checks every push: the firmware must build for the supported
+# board (Waveshare ESP32-S3-Touch-AMOLED-1.75C, battery version).
+# The upstream German project's other board (m5_stopwatch) and its German
+# content-pack job are not part of this French fork, so they are not built
+# here. The French content pack is built locally with the deck tools and
+# flashed over USB; no audio is generated in CI (no keys, no paid calls).
 name: build
 
 on:
@@ -11,68 +13,26 @@ on:
 
 jobs:
   firmware:
-    name: firmware (${{ matrix.board }})
+    name: firmware (waveshare_175c)
     runs-on: ubuntu-latest
     container: espressif/idf:v6.0.1
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # One entry per board in main/Kconfig.projbuild. `defaults` adds the
-          # board's sdkconfig.defaults.<board> after sdkconfig.defaults.
-          - board: m5_stopwatch
-            defaults: sdkconfig.defaults
-          - board: waveshare_175c
-            defaults: sdkconfig.defaults;sdkconfig.defaults.waveshare_175c
     steps:
       - uses: actions/checkout@v4
       - name: Build
         shell: bash
         run: |
           . $IDF_PATH/export.sh
-          idf.py -B build-${{ matrix.board }} -D SDKCONFIG=sdkconfig.${{ matrix.board }} \
-                 -D "SDKCONFIG_DEFAULTS=${{ matrix.defaults }}" build
+          idf.py -B build-waveshare_175c -D SDKCONFIG=sdkconfig.waveshare_175c \
+                 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.waveshare_175c" build
       - name: Check the board
         shell: bash
         run: |
-          # The build must be for the board of this matrix entry.
-          option=$(echo "KNOEDEL_BOARD_${{ matrix.board }}" | tr a-z A-Z)
-          grep -q "^CONFIG_${option}=y" sdkconfig.${{ matrix.board }}
+          grep -q "^CONFIG_KNOEDEL_BOARD_WAVESHARE_175C=y" sdkconfig.waveshare_175c
       - uses: actions/upload-artifact@v4
         with:
-          name: firmware-${{ matrix.board }}
+          name: firmware-waveshare_175c
           path: |
-            build-${{ matrix.board }}/bootloader/bootloader.bin
-            build-${{ matrix.board }}/partition_table/partition-table.bin
-            build-${{ matrix.board }}/knoedel_watch.bin
-            build-${{ matrix.board }}/flash_args
-
-  content:
-    name: content pack
-    runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install the layout checker's tools
-        shell: bash
-        run: |
-          apt-get update -qq
-          # ffmpeg: the pack holds the decks' audio at 32 kbit/s (tools/import_decks.py)
-          apt-get install -y -qq --no-install-recommends libsdl2-dev g++ ffmpeg >/dev/null
-          . $IDF_PATH/export.sh
-          python -m pip install -q jsonschema pillow fonttools
-      - name: Fetch M5GFX
-        shell: bash
-        run: |
-          # The layout checker (sim/) draws with the firmware's graphics library.
-          . $IDF_PATH/export.sh
-          idf.py reconfigure
-      - name: Build the content pack
-        shell: bash
-        run: |
-          . $IDF_PATH/export.sh
-          python tools/import_decks.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: content-pack
-          path: packs/*.bin
+            build-waveshare_175c/bootloader/bootloader.bin
+            build-waveshare_175c/partition_table/partition-table.bin
+            build-waveshare_175c/knoedel_watch.bin
+            build-waveshare_175c/flash_args
